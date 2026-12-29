@@ -40,7 +40,7 @@ You need [Python 3.11 or newer](https://www.python.org/downloads/). [Download th
 - Set a monthly plan for each category and see what is left.
 - Track investments, savings goals, regular bills and net worth.
 - Keep accounts in several currencies.
-- Import bank files (CSV, OFX, QFX, QIF) and whole [GnuCash](https://www.gnucash.org/) books.
+- Import bank files (CSV, OFX, QFX, QIF), PDF statements and whole [GnuCash](https://www.gnucash.org/) books.
 
 **Terminal**
 

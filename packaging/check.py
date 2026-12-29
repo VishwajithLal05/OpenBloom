@@ -25,6 +25,26 @@ def ask(path: str, body: object = None) -> bytes:
         return answer.read()
 
 
+def read_pdf() -> None:
+    """The PDF reader is a separate library inside the download, so make sure that it came along."""
+    lines = [(700, "13/04/2026 Example shop 10.00 90.00"), (680, "14/04/2026 Example shop 15.00 75.00")]
+    text = "BT /F 10 Tf " + " ".join(f"1 0 0 1 40 {y} Tm ({words}) Tj" for y, words in lines) + " ET"
+    pdf = ("%PDF-1.4\n1 0 obj<</Type/Catalog/Pages 2 0 R>>endobj 2 0 obj<</Type/Pages/Kids[3 0 R]/Count 1>>endobj\n"
+           "3 0 obj<</Type/Page/Parent 2 0 R/MediaBox[0 0 595 842]/Contents 4 0 R/Resources<</Font<</F"
+           "<</Type/Font/Subtype/Type1/BaseFont/Helvetica>>>>>>>>endobj\n"
+           f"4 0 obj<</Length {len(text)}>>stream\n{text}\nendstream endobj\ntrailer<</Root 1 0 R>>\n%%EOF")
+    accounts = json.loads(ask("/api/accounts"))["accounts"]
+    account = next(a["id"] for a in accounts if a["type"] == "bank" and not a["placeholder"])
+    body = (f'--x\r\nContent-Disposition: form-data; name="account_id"\r\n\r\n{account}\r\n'
+            f'--x\r\nContent-Disposition: form-data; name="file"; filename="s.pdf"\r\n\r\n{pdf}\r\n--x--\r\n')
+    request = urllib.request.Request(URL + "/api/import/preview", body.encode(), {
+        "X-OpenBloom": "1", "Content-Type": "multipart/form-data; boundary=x"})
+    with urllib.request.urlopen(request, timeout=60) as answer:
+        rows = json.loads(answer.read())["rows"]
+    assert [r["amount"] for r in rows] == ["-10.00", "-15.00"], rows
+    print("Read a PDF statement")
+
+
 def unpack(folder: Path) -> Path:
     if sys.platform == "win32":
         return DIST / "OpenBloom-Windows.exe"
@@ -57,6 +77,7 @@ def main() -> None:
         assert status["ready"] and status["demo"]
         assert status["can_quit"] is not windowed, "the app is not showing in its own window"
         assert b"OpenBloom" in ask("/") and ask("/js/app.js") and ask("/vendor/lightweight-charts.js")
+        read_pdf()
         if windowed:
             time.sleep(20)
             picture = DIST / f"window-{sys.platform}.png"

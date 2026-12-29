@@ -1,4 +1,4 @@
-"""Reading other programs' files: bank CSV, OFX/QFX, QIF and GnuCash books."""
+"""Reading other programs' files: bank CSV, OFX/QFX, QIF, PDF statements (see pdf.py) and GnuCash books."""
 
 from __future__ import annotations
 
@@ -19,6 +19,7 @@ from pathlib import Path
 from typing import Any
 
 from .. import db
+from .pdf import read_pdf
 from .service import GROUPS, Ledger, LedgerError
 
 MAX_BYTES = 200 * 1024 * 1024
@@ -225,9 +226,11 @@ def qif_rows(text: str, order: str | None = None) -> dict[str, Any]:
 
 
 def read_statement(filename: str, raw: bytes, columns: dict[str, int | None] | None = None,
-                   order: str | None = None) -> dict[str, Any]:
+                   order: str | None = None, **pdf_options: Any) -> dict[str, Any]:
     if len(raw) > MAX_BYTES:
         raise LedgerError("This file is too large to import.")
+    if b"%PDF-" in raw[:1024]:
+        return read_pdf(raw, order=order, **pdf_options)
     text = decode(raw)
     name = filename.lower()
     if name.endswith((".ofx", ".qfx")) or "<OFX>" in text[:4000].upper():
