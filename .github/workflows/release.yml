@@ -71,7 +71,7 @@ jobs:
   # GitHub is often short of Apple-silicon Macs. This one joins the release when it is ready and never holds it up;
   # until then the Intel app runs on those Macs through Rosetta.
   apple-silicon:
-    needs: [test, build]
+    needs: test
     continue-on-error: true
     runs-on: macos-15
     permissions:
@@ -84,13 +84,16 @@ jobs:
       - run: pip install ".[window,package]"
       - run: python packaging/build.py
       - run: python packaging/check.py ${{ inputs.yahoo && '--yahoo' || '' }}
+      # Kept only if it passed, because "Add the Apple silicon app" puts it in the release as it is.
+      - uses: actions/upload-artifact@v7
+        with:
+          name: macOS-ARM64
+          path: dist/OpenBloom-*
       - uses: actions/upload-artifact@v7
         if: always()
         with:
-          name: macOS-ARM64
-          path: |
-            dist/OpenBloom-*
-            dist/window-*.png
+          name: macOS-ARM64-window
+          path: dist/window-*.png
       - if: inputs.release
         run: |
           tag=v$(sed -n 's/^__version__ = "\(.*\)"/\1/p' openbloom/__init__.py)

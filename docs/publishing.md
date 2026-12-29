@@ -13,7 +13,7 @@ For whoever owns the repository.
 2. On the **Actions** tab, choose **Release**, then **Run workflow**. It tests the code, builds the app for each system, opens each one, and makes a draft release.
 3. Look at the `window-*.png` pictures in the draft, try the file for your own system, then delete the pictures and publish. Publishing creates the version tag.
 
-The Apple-silicon file can arrive later, because GitHub is often short of those machines. If its job gave up, run it again from the **Actions** tab.
+The Apple-silicon file can arrive later, because GitHub is often short of those machines. If its job gave up, run it again from the **Actions** tab. If it finished on `main` after the release, run **Add the Apple silicon app** there.
 
 To build a download yourself: `pip install ".[window,package]"`, then `python packaging/build.py` and `python packaging/check.py`.
 
