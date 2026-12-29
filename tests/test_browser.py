@@ -110,6 +110,19 @@ def test_pdf_statement(page, tmp_path):
     expect(page.locator(".figure-big")).to_have_text("−$21.00")
 
 
+def test_pdf_that_cannot_be_read(page, tmp_path):
+    from .test_pdf import draw
+
+    start(page)
+    page.goto(page.url.split("#")[0] + "#/import")
+    letter = tmp_path / "letter.pdf"
+    letter.write_bytes(draw([(700, {40: "Dear Example, this letter is about 41.20 and holds no entries at all."})]))
+    page.locator("input[type=file]").first.set_input_files(letter)
+    expect(page.get_by_text("couldn’t find a list of entries")).to_be_visible()
+    page.get_by_text("Help get this kind of PDF read").click()
+    expect(page.get_by_label("Report")).to_have_value(re.compile("99.99"))
+
+
 def test_split_edit_and_reconcile(page):
     start(page)
     page.goto(page.url.split("#")[0] + "#/accounts")

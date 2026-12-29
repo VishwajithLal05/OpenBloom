@@ -1,20 +1,24 @@
 """PDF statements. Every statement here is invented and drawn by the test; never add a real one."""
 
 import io
+import re
 from decimal import Decimal
 
 import pytest
 from reportlab.lib import pdfencrypt
+from reportlab.pdfbase import pdfmetrics
+from reportlab.pdfbase.ttfonts import TTFont
 from reportlab.pdfgen.canvas import Canvas
 
 from openbloom.ledger import importers as im
 from openbloom.ledger.money import LedgerError
 
 
-def draw(*pages, password=None, rotate=0, watermark=False, size=9):
+def draw(*pages, password=None, rotate=0, watermark=False, size=9, font="Helvetica"):
     """A PDF from pages of (y, {x: text}). A negative x is a right edge, as banks print amounts."""
     out = io.BytesIO()
-    canvas = Canvas(out, pagesize=(595, 842), encrypt=password and pdfencrypt.StandardEncryption(password,
+    canvas = Canvas(out, pagesize=(595, 842), pageCompression=0,
+                    encrypt=password and pdfencrypt.StandardEncryption(password,
         strength=128))
     for page in pages:
         if rotate == 90:
@@ -29,7 +33,7 @@ def draw(*pages, password=None, rotate=0, watermark=False, size=9):
             canvas.setFont("Helvetica", 60)
             canvas.drawString(0, 0, "SPECIMEN 12.34")
             canvas.restoreState()
-        canvas.setFont("Helvetica", size)
+        canvas.setFont(font, size)
         for y, cells in page:
             for x, text in cells.items():
                 (canvas.drawRightString if x < 0 else canvas.drawString)(abs(x), y, text)
@@ -209,11 +213,30 @@ def test_password():
     assert len(read(raw, password="secret")["rows"]) == 2  # noqa: S106
 
 
+def test_font_that_states_a_wrong_height():
+    pdfmetrics.registerFont(TTFont("Vera", "Vera.ttf"))
+    raw = draw(INDIA, INDIA_2, font="Vera", size=6)
+    tall = re.sub(rb"/Ascent \d+", b"/Ascent 3000", re.sub(rb"/Descent -?\d+", b"/Descent -2000", raw))
+    assert tall != raw and brief(read(tall)) == brief(read(raw)) and len(read(tall)["rows"]) == 3
+
+
+def test_entries_held_in_form_fields():
+    out = io.BytesIO()
+    canvas = Canvas(out)
+    for x, text in {40: "Date", 120: "Description", 300: "Debit", 400: "Credit", 500: "Balance"}.items():
+        canvas.drawString(x, 700, text)
+    for y, day, balance in ((680, "13/04/2026", "90.00 Cr"), (660, "14/04/2026", "80.00 Cr")):
+        for x, text in {40: day, 120: "TEA HOUSE", 300: "10.00", 500: balance}.items():
+            canvas.acroForm.textfield(value=text, x=x, y=y, width=78, height=16, fontSize=9, name=f"{x}-{y}")
+    canvas.save()
+    assert brief(read(out.getvalue())) == [("2026-04-13", "-10.00", "TEA HOUSE"), ("2026-04-14", "-10.00", "TEA HOUSE")]
+
+
 def test_refusals():
-    with pytest.raises(LedgerError, match="pictures"):
-        read(draw([]))
-    with pytest.raises(LedgerError, match="couldn’t find"):
-        read(draw([(700, {40: "A letter about something else entirely, with no entries at all."})]))
+    assert "a picture" in read(draw([]))["unread"]
+    r = read(draw([(700, {40: "Dear Example, your Balance is 41.20. This letter holds no entries at all."})]))
+    assert "couldn’t find" in r["unread"] and "Balance" in r["report"]
+    assert "Example" not in r["report"] and "41.20" not in r["report"] and "99.99" in r["report"]
     with pytest.raises(LedgerError, match="damaged"):
         read(b"%PDF-1.7 broken")
 
