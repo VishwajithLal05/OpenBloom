@@ -11,10 +11,29 @@ Choose the account, then the file. OpenBloom shows every row before anything is 
 | OFX, QFX | The most reliable, because the bank gives each entry its own number |
 | CSV | Columns are recognised from their headings. Open **Columns** to correct them |
 | QIF | An older format |
+| PDF | For banks that offer nothing else. [Check it more carefully](#pdf-statements) |
 
 - **Dates.** `03/04/2026` can mean 3 April or 4 March. When a file doesn't settle it, OpenBloom asks you to check.
 - **Categories.** Suggestions come from how you filed similar descriptions before.
-- **Doubles.** Rows imported before are unticked. Entries you typed by hand are not recognised as the same, so look out for those.
+- **Doubles.** Rows imported before are unticked. Entries you typed by hand, or imported from another format, are not recognised as the same, so look out for those.
+
+## PDF statements
+
+A PDF is made for reading, not for importing, so choose another format if your bank has one. OpenBloom isn't built for particular banks. It looks for a table with a date and an amount on its lines, works out the columns from their headings, and shows you the result to check.
+
+- **Tested against the balance.** If the statement prints a balance after its entries, OpenBloom tests each amount against it and says how many agree. Without one, compare the totals under the list with your statement.
+- **Lines to check.** A line that doesn't fit the balance, or doesn't say whether money came in or went out, is marked **Check** and left out until you tick it.
+- **Corrections.** You can change every date, description and amount, add a missing line, or swap money in and money out for the whole list.
+- **Passwords.** If the PDF has one, OpenBloom asks for it and doesn't keep it.
+
+What it can't read:
+
+- scans, photos and PDFs made of pictures. It has no text recognition
+- statements that show entries as paragraphs or cards, without a date at the start or in a date column
+- dates outside the Western calendar, or month names other than English, German, French, Spanish, Italian, Portuguese and Dutch
+- several accounts in one PDF as separate accounts. Untick the lines that belong elsewhere
+
+If your statement is read badly, [open an issue](https://github.com/VishwajithLal05/OpenBloom/issues) with the column headings and one invented line. Never attach the statement.
 
 ## GnuCash
 

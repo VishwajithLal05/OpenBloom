@@ -9,6 +9,7 @@ from typing import Annotated, Any, Literal
 
 from fastapi import APIRouter, File, Form, HTTPException, Query, UploadFile
 from pydantic import BaseModel, Field
+from starlette.concurrency import run_in_threadpool
 
 from .. import config, db
 from ..ledger import importers
@@ -374,13 +375,20 @@ def refresh_prices(ledger: LedgerDep, market: MarketDep, state: StateDep) -> Jso
 @router.post("/import/preview")
 async def import_preview(ledger: LedgerDep, file: Annotated[UploadFile, File()],
                          account_id: Annotated[int, Form()], columns: Annotated[str, Form()] = "",
-                         order: Annotated[Literal["", "dmy", "mdy", "ymd"], Form()] = "") -> Json:
+                         order: Annotated[Literal["", "dmy", "mdy", "ymd"], Form()] = "",
+                         password: Annotated[str, Form()] = "",
+                         unsigned: Annotated[Literal["", "in", "out"], Form()] = "") -> Json:
     try:
         mapping = {k: v for k, v in json.loads(columns).items() if v is None or isinstance(v, int)} \
             if columns else None
     except (ValueError, AttributeError):
         raise HTTPException(400, "The column choices could not be read.") from None
-    result = importers.read_statement(file.filename or "", await file.read(), mapping, order or None)
+    account = ledger.account(account_id)
+    # A long PDF takes a while to read, so it must not hold up the rest of the app.
+    result = await run_in_threadpool(
+        importers.read_statement, file.filename or "", await file.read(), mapping, order or None,
+        password=password, unsigned=unsigned, card=account["type"] == "credit",
+        decimals=len(str(account["fraction"])) - 1)
     importers.suggest(ledger, account_id, result["rows"])
     return result
 

@@ -264,21 +264,49 @@ function Reports({ status, accounts }) {
 
 const ROLES = { date: "Date", description: "Description", amount: "Amount", debit: "Money out", credit: "Money in" };
 
+// A PDF is read from the positions of its letters, so everything in it can be corrected before it is saved.
+function PdfNotes({ view, doubts, onUnsigned, onSwap }) {
+  const n = view.rows.length;
+  return html`<div class="stack" style="gap:10px">
+    <p><b>Check these lines against your PDF before you add them.</b> ${view.verified === n ? "Every amount agrees with the balance printed on the statement."
+      : view.verified ? `${view.verified} of ${n} amounts agree with the balance printed on the statement.`
+      : "OpenBloom found no running balance to test the amounts against, so mistakes are possible."} You can change any date, description or amount here. Money out has a minus.</p>
+    ${doubts > 0 && html`<p class="problem">${doubts} ${doubts === 1 ? "line needs" : "lines need"} a look, marked <b>Check</b> below. ${doubts === 1 ? "It is" : "They are"} left out until you tick ${doubts === 1 ? "it" : "them"}.</p>`}
+    ${view.guessed_year && html`<p class="problem">The statement doesn’t print a year, so OpenBloom used the most recent one that fits. Check the dates.</p>`}
+    <div class="row wrap">${view.no_direction && html`<label class="row">Amounts without a sign are <select style="width:auto" value=${view.unsigned} onChange=${(e) => onUnsigned(e.target.value)}><option value="">not known</option><option value="out">money out</option><option value="in">money in</option></select></label>`}
+      <button class="button tiny" onClick=${onSwap}>Swap money in and money out</button></div>
+    ${view.left_out.length > 0 && html`<details><summary>${view.left_out.length} ${view.left_out.length === 1 ? "line with an amount was" : "lines with amounts were"} not used</summary><ul class="small" style="padding-top:8px">${view.left_out.map((l) => html`<li>Page ${l.page}: ${l.text}</li>`)}</ul></details>`}</div>`;
+}
+
+function PdfRow({ row: r, skip, accounts, onChange }) {
+  return html`<tr class="pdf-row"><td><input type="checkbox" aria-label="Add ${r.description || "this line"}" checked=${!skip} onChange=${(e) => onChange({ skip: !e.target.checked })} /></td>
+    <td><input type="date" aria-label="Date" value=${r.date} onInput=${(e) => onChange({ date: e.target.value })} /></td>
+    <td><input aria-label="Description" value=${r.description} onInput=${(e) => onChange({ description: e.target.value })} />
+      ${r.duplicate && html`<p class="small soft">already in your book</p>`}${r.check && html`<p class="small"><b>Check${r.page ? `, page ${r.page}` : ""}.</b> ${r.check}</p>`}</td>
+    <td class="num"><input type="number" step="any" aria-label="Amount" value=${r.amount} onInput=${(e) => onChange({ amount: e.target.value })} /></td>
+    <td><${AccountPicker} required=${false} placeholder="Uncategorised" aria-label="Category" accounts=${accounts} groups=${Number(r.amount) < 0 ? ["expense", "money", "debt", "income"] : ["income", "money", "debt", "expense"]} value=${r.category ?? r.category_id} onChange=${(v) => onChange({ category: v })} /></td></tr>`;
+}
+
 function Import({ accounts, status }) {
   const [account, setAccount] = useState(accounts.find((a) => a.type === "bank" && !a.placeholder)?.id ?? null);
   const [file, setFile] = useState(null);
   const [view, setView] = useState(null);
   const [picked, setPicked] = useState({});
-  const read = useAction(async (f, target = account, options = {}) => {
+  const [secret, setSecret] = useState("");
+  const read = useAction(async (f, target = account, changes = {}) => {
+    const options = f === file ? { password: secret, unsigned: view?.unsigned, ...changes } : changes;
     const form = new FormData();
     form.append("file", f); form.append("account_id", target);
     if (options.columns) form.append("columns", JSON.stringify(options.columns));
-    if (options.order) form.append("order", options.order);
+    for (const name of ["order", "password", "unsigned"]) if (options[name]) form.append(name, options[name]);
+    if (f !== file) { setSecret(""); setView(null); }
     setFile(f); setPicked({});
     setView(await api("/import/preview", form));
   });
+  // Lines OpenBloom isn't sure about stay out until the person has looked at them.
+  const skips = (r, i) => picked[i]?.skip ?? (r.duplicate || Boolean(r.check));
   const save = useAction(async () => {
-    const rows = view.rows.map((r, i) => ({ ...r, category_id: picked[i]?.category ?? r.category_id, skip: picked[i]?.skip ?? r.duplicate })).filter((r) => !r.skip);
+    const rows = view.rows.map((r, i) => ({ ...r, ...picked[i], category_id: picked[i]?.category ?? r.category_id, skip: skips(r, i) })).filter((r) => !r.skip);
     const done = await api("/import/commit", { account_id: account, rows });
     changed(); toast(`${done.added} ${done.added === 1 ? "entry" : "entries"} added`); setView(null); setFile(null); location.hash = `#/accounts/${account}`;
   });
@@ -288,24 +316,45 @@ function Import({ accounts, status }) {
     changed(); toast(`Brought in ${r.accounts} accounts and ${r.transactions} entries${r.skipped ? `. ${r.skipped} could not be read` : ""}`); go("overview");
   });
   const mark = (i, change) => setPicked({ ...picked, [i]: { ...picked[i], ...change } });
-  const count = view ? view.rows.filter((r, i) => !(picked[i]?.skip ?? r.duplicate)).length : 0;
+  const chosen = view ? view.rows.map((r, i) => ({ ...r, ...picked[i], skip: skips(r, i) })).filter((r) => !r.skip) : [];
+  const count = chosen.length;
+  const pdf = view?.format === "pdf" && !view.locked;
+  const doubts = pdf ? view.rows.filter((r, i) => r.check && skips(r, i)).length : 0;
+  const incomplete = pdf && chosen.some((r) => !r.date || r.amount === "" || !Number(r.amount));
+  const sum = (sign) => chosen.reduce((t, r) => t + (Math.sign(Number(r.amount)) === sign ? Number(r.amount) : 0), 0);
+  const addRow = () => {
+    setPicked({ ...picked, [view.rows.length]: { skip: false } });
+    setView({ ...view, rows: [...view.rows, { date: view.rows.at(-1)?.date ?? today(), amount: "", description: "", added: true }] });
+  };
+  const swap = () => setPicked(Object.fromEntries(view.rows.map((r, i) => {
+    const amount = String(picked[i]?.amount ?? r.amount);
+    return [i, { ...picked[i], amount: !amount ? "" : amount.startsWith("-") ? amount.slice(1) : `-${amount}` }];
+  })));
   const cur = accounts.find((a) => a.id === account)?.commodity ?? status.currency;
   return html`<div class="page-head"><div><h1>Import</h1><p class="soft">Files are read on this computer. Nothing is uploaded anywhere.</p></div></div>
-    <section class="sheet stack"><h2>From your bank</h2><p class="soft">Download a CSV, OFX, QFX or QIF file from your bank’s website, then choose it here.</p>
+    <section class="sheet stack"><h2>From your bank</h2><p class="soft">Download a CSV, OFX, QFX or QIF file from your bank, then choose it here. If your bank only gives you a PDF statement, choose that.</p>
       <div class="pair"><${Field} label="Which account is it for?"><${AccountPicker} accounts=${accounts} groups=${["money", "debt"]} value=${account} onChange=${(v) => { setAccount(v); if (file) read.run(file, v); }} /><//>
-        <${Field} label="File"><input type="file" accept=".csv,.txt,.tsv,.ofx,.qfx,.qif" onChange=${(e) => e.target.files[0] && read.run(e.target.files[0])} /><//></div>
+        <${Field} label="File"><input type="file" accept=".csv,.txt,.tsv,.ofx,.qfx,.qif,.pdf" onChange=${(e) => e.target.files[0] && read.run(e.target.files[0])} /><//></div>
+      ${read.busy && html`<p class="soft" role="status">Reading the file…</p>`}
       <${Problem} error=${read.error ?? save.error} />
-      ${view && html`${view.format === "csv" && html`<details open=${!view.rows.length}><summary>Columns</summary><div class="row wrap" style="padding-top:10px;align-items:flex-end">${Object.entries(ROLES).map(([role, label]) => html`<${Field} label=${label}><select value=${view.columns[role] ?? ""}
+      ${view?.locked && html`<form class="row wrap" style="align-items:flex-end" onSubmit=${(e) => { e.preventDefault(); read.run(file); }}>
+        <${Field} label="This PDF needs a password" hint="Your bank tells you what it is, often in the email the statement came with. OpenBloom doesn’t keep it."><input type="password" autocomplete="off" value=${secret} onInput=${(e) => setSecret(e.target.value)} /><//>
+        <button class="button main" disabled=${!secret || read.busy}>Open</button>${view.wrong_password && html`<p class="problem" role="alert">That password didn’t open it.</p>`}</form>`}
+      ${view && !view.locked && html`${view.format === "csv" && html`<details open=${!view.rows.length}><summary>Columns</summary><div class="row wrap" style="padding-top:10px;align-items:flex-end">${Object.entries(ROLES).map(([role, label]) => html`<${Field} label=${label}><select value=${view.columns[role] ?? ""}
           onChange=${(e) => read.run(file, account, { order: view.order, columns: { ...view.columns, [role]: e.target.value === "" ? null : Number(e.target.value) } })}><option value="">None</option>${view.header.map((h, i) => html`<option value=${i} selected=${view.columns[role] === i}>${h || `Column ${i + 1}`}</option>`)}</select><//>`)}</div></details>`}
         ${view.order && html`<label class="row wrap">${view.ambiguous_dates && html`<b>Check the dates.</b>`} Dates are written as <select style="width:auto" value=${view.order} onChange=${(e) => read.run(file, account, { order: e.target.value, columns: view.columns })}>
           <option value="dmy">day / month / year</option><option value="mdy">month / day / year</option><option value="ymd">year / month / day</option></select></label>`}
+        ${pdf && html`<${PdfNotes} view=${view} doubts=${doubts} onUnsigned=${(v) => read.run(file, account, { unsigned: v, order: view.order })} onSwap=${swap} />`}
         ${view.skipped > 0 && html`<p class="soft">${view.skipped} ${view.skipped === 1 ? "line has" : "lines have"} no date or amount and will be left out.</p>`}
         ${view.rows.length > 0 && html`<div class="scroll" style="max-height:460px;overflow:auto"><table><thead><tr><th>Add</th><th>Date</th><th>Description</th><th class="num">Amount</th><th>Category</th></tr></thead><tbody>${view.rows.map((r, i) => {
-          const skip = picked[i]?.skip ?? r.duplicate;
+          const skip = skips(r, i);
+          if (pdf) return html`<${PdfRow} key=${r.key ?? `added${i}`} row=${{ ...r, ...picked[i] }} skip=${skip} accounts=${accounts.filter((a) => a.id !== account)} onChange=${(change) => mark(i, change)} />`;
           return html`<tr key=${r.key} style=${skip ? "opacity:.5" : ""}><td><input type="checkbox" aria-label="Add ${r.description}" checked=${!skip} onChange=${(e) => mark(i, { skip: !e.target.checked })} /></td>
             <td class="nowrap">${day(r.date)}</td><td>${r.description}${r.duplicate && html` <span class="small soft">already in your book</span>`}</td><td class="num ${Number(r.amount) > 0 ? "up" : ""}">${money(Number(r.amount), cur, { sign: true })}</td>
             <td style="min-width:200px"><${AccountPicker} required=${false} placeholder="Uncategorised" accounts=${accounts.filter((a) => a.id !== account)} groups=${Number(r.amount) < 0 ? ["expense", "money", "debt", "income"] : ["income", "money", "debt", "expense"]} value=${picked[i]?.category ?? r.category_id} onChange=${(v) => mark(i, { category: v })} /></td></tr>`; })}</tbody></table></div>
-        <div><button class="button main" disabled=${!count || save.busy} onClick=${() => save.run()}>Add ${count} ${count === 1 ? "entry" : "entries"}</button></div>`}`}
+        ${pdf && html`<p>Ticked: <b class="up">${money(sum(1), cur)}</b> in, <b>${money(-sum(-1), cur)}</b> out. <span class="soft">Compare these with the totals on your statement.</span></p>
+          ${incomplete && html`<p class="problem">Every ticked line needs a date and an amount.</p>`}`}
+        <div class="row wrap">${pdf && html`<button class="button" onClick=${addRow}>Add a missing line</button>`}<button class="button main" disabled=${!count || save.busy || incomplete} onClick=${() => save.run()}>Add ${count} ${count === 1 ? "entry" : "entries"}</button></div>`}`}
     </section>
     <section class="sheet stack"><h2>From GnuCash</h2><p class="soft" style="max-width:70ch">Bring over a whole book: accounts, entries, splits and prices. It works with books saved as XML or SQLite, and only into an OpenBloom book that has no entries yet. Your GnuCash file is not changed.</p>
       <input type="file" aria-label="GnuCash book" disabled=${book.busy} onChange=${(e) => e.target.files[0] && book.run(e.target.files[0])} /><${Problem} error=${book.error} /></section>`;
