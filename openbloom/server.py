@@ -51,6 +51,7 @@ def _refusal(request: Request) -> str | None:
 def create_app() -> FastAPI:
     app = FastAPI(title="OpenBloom", version=__version__, docs_url=None, redoc_url=None, openapi_url=None)
     app.state.bloom = State()
+    app.state.quit = None  # set when a browser shows the app, because closing a tab stops nothing
 
     @app.middleware("http")
     async def guard(request: Request, call_next):

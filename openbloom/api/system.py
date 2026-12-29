@@ -7,7 +7,7 @@ import tempfile
 from pathlib import Path
 from typing import Literal
 
-from fastapi import APIRouter, HTTPException, Response, UploadFile
+from fastapi import APIRouter, HTTPException, Request, Response, UploadFile
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel
 
@@ -19,13 +19,22 @@ router = APIRouter(prefix="/api")
 
 
 @router.get("/status")
-def status(state: StateDep, conn: Conn, ledger: LedgerDep) -> Json:
+def status(request: Request, state: StateDep, conn: Conn, ledger: LedgerDep) -> Json:
     return {
         "version": __version__, "demo": state.demo, "today": today(),
         "ready": bool(conn.execute("SELECT 1 FROM accounts LIMIT 1").fetchone()),
         "currency": ledger.base, "market": state.market.status, "folder": str(config.data_dir()),
         "gain_colors": db.get_setting(conn, "gain_colors", "green-red"),
+        "can_quit": request.app.state.quit is not None,
     }
+
+
+@router.post("/quit")
+def quit_app(request: Request) -> Json:
+    if request.app.state.quit is None:
+        raise HTTPException(409, "Close the window to quit OpenBloom.")
+    request.app.state.quit()
+    return {"ok": True}
 
 
 class Setup(BaseModel):
