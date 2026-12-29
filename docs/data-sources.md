@@ -6,6 +6,8 @@ OpenBloom reads Yahoo Finance through [yfinance](https://github.com/ranaroussi/y
 
 - [Yahoo's terms](https://legal.yahoo.com/us/en/yahoo/terms/otos/index.html) restrict automated access and commercial reuse. yfinance describes the data as intended for personal use only. Whether your use is allowed is for you to judge.
 - For that reason the source is off until each person turns it on, and OpenBloom ships no Yahoo data.
+- Yahoo limits how often it can be asked, and company data (description, analysts, holders, options) is limited first. A panel then says so and offers "Try again". Prices and charts usually keep working.
+- When the headlines page cannot be reached, news comes from Yahoo search instead, without summaries.
 - Don't use OpenBloom to republish or sell this data.
 - Quotes may be delayed. Fields can be missing, and access can stop without notice.
 

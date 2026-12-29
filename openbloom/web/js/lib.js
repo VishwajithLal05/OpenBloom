@@ -83,7 +83,8 @@ export const shares = (v) => formatter("shares", () => new Intl.NumberFormat(und
 export const percent = (v, digits = 2, sign = true) => v == null ? "–" : `${number(v, digits, sign)}%`;
 export const compact = (v) => v == null ? "–" : formatter("compact", () =>
   new Intl.NumberFormat(undefined, { notation: "compact", maximumFractionDigits: 2 })).format(v).replace("-", "−");
-export const price = (v) => number(v, v != null && Math.abs(v) < 10 ? 4 : 2);
+export const priceDigits = (v) => { const size = Math.abs(v ?? 0); return size >= 10 || !size ? 2 : size >= 0.01 ? 4 : 8; };
+export const price = (v) => number(v, priceDigits(v));
 export const tone = (v) => v > 0 ? "up" : v < 0 ? "down" : "";
 export const arrow = (v) => v > 0 ? "▲" : v < 0 ? "▼" : "";
 

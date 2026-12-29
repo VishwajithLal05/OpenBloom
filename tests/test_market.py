@@ -107,3 +107,32 @@ def test_failed_lookup_is_not_remembered(market):
         with pytest.raises(MarketError):
             market.quote("LUMA")
     assert len(calls) == 2
+
+
+@pytest.fixture
+def yahoo():
+    from openbloom.market.yahoo import Yahoo
+    return Yahoo()
+
+
+def test_yahoo_refusal_is_not_blamed_on_the_connection(yahoo):
+    def refused():
+        raise RuntimeError("HTTP Error 401: Unauthorized")
+    with pytest.raises(MarketError) as caught:
+        yahoo._call("AAPL", refused)
+    assert caught.value.kind == "rate_limited"
+
+
+def test_yahoo_headlines_fall_back_to_search(yahoo, monkeypatch):
+    class Ticker:
+        def __init__(self, symbol): ...
+        def get_news(self, count):
+            raise ConnectionError("no route")
+
+    class Search:
+        def __init__(self, symbol, **_):
+            self.news = [{"title": "Old", "publisher": "P", "link": "https://a.example/1", "providerPublishTime": 1},
+                         {"title": "New", "publisher": "P", "link": "https://a.example/2", "providerPublishTime": 2}]
+    monkeypatch.setattr(yahoo.yf, "Ticker", Ticker)
+    monkeypatch.setattr(yahoo.yf, "Search", Search)
+    assert [n["title"] for n in yahoo.news("AAPL")] == ["New", "Old"]
