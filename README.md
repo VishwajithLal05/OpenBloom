@@ -17,13 +17,16 @@ Get the file for your system and open it. There is nothing else to install.
 | System | Download | Open it |
 | --- | --- | --- |
 | Windows 10 or 11 | [OpenBloom-Windows.exe](https://github.com/VishwajithLal05/OpenBloom/releases/latest/download/OpenBloom-Windows.exe) | Double-click it |
-| Mac | [OpenBloom-Mac-Intel.zip](https://github.com/VishwajithLal05/OpenBloom/releases/latest/download/OpenBloom-Mac-Intel.zip) | Double-click the zip, then OpenBloom. Macs with an Apple chip run it through Rosetta, or natively with the Apple-Silicon file when the [release page](https://github.com/VishwajithLal05/OpenBloom/releases/latest) has one |
+| Mac with an Apple chip (M1 or newer) | [OpenBloom-Mac-Apple-Silicon.zip](https://github.com/VishwajithLal05/OpenBloom/releases/latest/download/OpenBloom-Mac-Apple-Silicon.zip) | Double-click the zip, then OpenBloom |
+| Mac with an Intel chip | [OpenBloom-Mac-Intel.zip](https://github.com/VishwajithLal05/OpenBloom/releases/latest/download/OpenBloom-Mac-Intel.zip) | Double-click the zip, then OpenBloom |
 | Linux (64-bit Intel or AMD) | [OpenBloom-Linux.tar.gz](https://github.com/VishwajithLal05/OpenBloom/releases/latest/download/OpenBloom-Linux.tar.gz) | Unpack it and run `OpenBloom`. It opens in your browser |
 
 **Your computer will warn you the first time**, because the files are not signed with a paid Microsoft or Apple certificate.
 
 - **Windows:** at "Windows protected your PC", choose **More info**, then **Run anyway**.
 - **Mac:** close the message, open **System Settings > Privacy & Security**, scroll down and choose **Open Anyway**.
+
+Not sure which Mac you have? Choose **Apple menu > About This Mac** and look for "Chip" or "Processor".
 
 Choose **Look around with a demo** to try OpenBloom before entering anything.
 
