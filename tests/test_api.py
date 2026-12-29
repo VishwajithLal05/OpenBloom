@@ -58,6 +58,21 @@ def test_import_round_trip(book):
     assert len(client.get("/api/backups").json()["files"]) == 1
 
 
+def test_pdf_import(book):
+    from .test_pdf import CARD, draw
+
+    client, ids = book
+    account = client.post("/api/accounts", json={"name": "My card", "type": "credit",
+                                                 "parent_id": ids["Liabilities"]}).json()["id"]
+    files = {"file": ("statement.pdf", draw(CARD, password="secret"), "application/pdf")}  # noqa: S106
+    assert client.post("/api/import/preview", files=files, data={"account_id": account}).json()["locked"]
+    seen = client.post("/api/import/preview", files=files, data={"account_id": account, "password": "secret"}).json()
+    assert [r["amount"] for r in seen["rows"]] == ["500.00", "-31.20", "-1031.20"]
+    done = client.post("/api/import/commit", json={"account_id": account, "rows": seen["rows"]})
+    assert done.json() == {"added": 3, "skipped": 0}
+    assert client.get(f"/api/accounts/{account}/register").json()["balance"] == 562.4  # owed
+
+
 def test_backup_and_restore(book):
     client, ids = book
     name = client.post("/api/backups").json()["name"]
