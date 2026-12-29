@@ -15,7 +15,7 @@ Choose the account, then the file. OpenBloom shows every row before anything is 
 
 - **Dates.** `03/04/2026` can mean 3 April or 4 March. When a file doesn't settle it, OpenBloom asks you to check.
 - **Categories.** Suggestions come from how you filed similar descriptions before.
-- **Doubles.** Rows imported before are unticked. Entries you typed by hand are not recognised as the same, so look out for those.
+- **Doubles.** Rows imported before are unticked. Entries you typed by hand, or imported from another format, are not recognised as the same, so look out for those.
 
 ## PDF statements
 
