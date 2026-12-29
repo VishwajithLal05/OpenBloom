@@ -278,6 +278,17 @@ function PdfNotes({ view, doubts, onUnsigned, onSwap }) {
     ${view.left_out.length > 0 && html`<details><summary>${view.left_out.length} ${view.left_out.length === 1 ? "line with an amount was" : "lines with amounts were"} not used</summary><ul class="small" style="padding-top:8px">${view.left_out.map((l) => html`<li>Page ${l.page}: ${l.text}</li>`)}</ul></details>`}</div>`;
 }
 
+function Unread({ view }) {
+  const copy = async () => {
+    try { await navigator.clipboard.writeText(view.report); toast("Report copied"); } catch { toast("Select the text and copy it yourself"); }
+  };
+  return html`<p class="problem" role="alert">${view.unread}</p>
+    <details><summary>Help get this kind of PDF read</summary><div class="stack" style="padding-top:10px">
+      <p class="soft" style="max-width:70ch">This report says how the PDF is built. Every letter is replaced with x and every digit with 9, except in column headings such as Date and Balance. Nothing is sent. Look through it, then paste it wherever you ask for help.</p>
+      <textarea readonly rows="10" aria-label="Report" class="small" style="font-family:monospace;white-space:pre;overflow:auto">${view.report}</textarea>
+      <div><button class="button" onClick=${copy}>Copy the report</button></div></div></details>`;
+}
+
 function PdfRow({ row: r, skip, accounts, onChange }) {
   return html`<tr class="pdf-row"><td><input type="checkbox" aria-label="Add ${r.description || "this line"}" checked=${!skip} onChange=${(e) => onChange({ skip: !e.target.checked })} /></td>
     <td><input type="date" aria-label="Date" value=${r.date} onInput=${(e) => onChange({ date: e.target.value })} /></td>
@@ -318,7 +329,7 @@ function Import({ accounts, status }) {
   const mark = (i, change) => setPicked({ ...picked, [i]: { ...picked[i], ...change } });
   const chosen = view ? view.rows.map((r, i) => ({ ...r, ...picked[i], skip: skips(r, i) })).filter((r) => !r.skip) : [];
   const count = chosen.length;
-  const pdf = view?.format === "pdf" && !view.locked;
+  const pdf = view?.format === "pdf" && !view.locked && !view.unread;
   const doubts = pdf ? view.rows.filter((r, i) => r.check && skips(r, i)).length : 0;
   const incomplete = pdf && chosen.some((r) => !r.date || r.amount === "" || !Number(r.amount));
   const sum = (sign) => chosen.reduce((t, r) => t + (Math.sign(Number(r.amount)) === sign ? Number(r.amount) : 0), 0);
@@ -340,7 +351,8 @@ function Import({ accounts, status }) {
       ${view?.locked && html`<form class="row wrap" style="align-items:flex-end" onSubmit=${(e) => { e.preventDefault(); read.run(file); }}>
         <${Field} label="This PDF needs a password" hint="Your bank tells you what it is, often in the email the statement came with. OpenBloom doesn’t keep it."><input type="password" autocomplete="off" value=${secret} onInput=${(e) => setSecret(e.target.value)} /><//>
         <button class="button main" disabled=${!secret || read.busy}>Open</button>${view.wrong_password && html`<p class="problem" role="alert">That password didn’t open it.</p>`}</form>`}
-      ${view && !view.locked && html`${view.format === "csv" && html`<details open=${!view.rows.length}><summary>Columns</summary><div class="row wrap" style="padding-top:10px;align-items:flex-end">${Object.entries(ROLES).map(([role, label]) => html`<${Field} label=${label}><select value=${view.columns[role] ?? ""}
+      ${view?.unread && html`<${Unread} view=${view} />`}
+      ${view && !view.locked && !view.unread && html`${view.format === "csv" && html`<details open=${!view.rows.length}><summary>Columns</summary><div class="row wrap" style="padding-top:10px;align-items:flex-end">${Object.entries(ROLES).map(([role, label]) => html`<${Field} label=${label}><select value=${view.columns[role] ?? ""}
           onChange=${(e) => read.run(file, account, { order: view.order, columns: { ...view.columns, [role]: e.target.value === "" ? null : Number(e.target.value) } })}><option value="">None</option>${view.header.map((h, i) => html`<option value=${i} selected=${view.columns[role] === i}>${h || `Column ${i + 1}`}</option>`)}</select><//>`)}</div></details>`}
         ${view.order && html`<label class="row wrap">${view.ambiguous_dates && html`<b>Check the dates.</b>`} Dates are written as <select style="width:auto" value=${view.order} onChange=${(e) => read.run(file, account, { order: e.target.value, columns: view.columns })}>
           <option value="dmy">day / month / year</option><option value="mdy">month / day / year</option><option value="ymd">year / month / day</option></select></label>`}

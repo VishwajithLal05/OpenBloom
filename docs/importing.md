@@ -33,7 +33,7 @@ What it can't read:
 - dates outside the Western calendar, or month names other than English, German, French, Spanish, Italian, Portuguese and Dutch
 - several accounts in one PDF as separate accounts. Untick the lines that belong elsewhere
 
-If your statement is read badly, [open an issue](https://github.com/VishwajithLal05/OpenBloom/issues) with the column headings and one invented line. Never attach the statement.
+If OpenBloom finds no entries, it offers a report on how the PDF is built, with every letter and digit masked except in column headings. Look through it and paste it into [an issue](https://github.com/VishwajithLal05/OpenBloom/issues). If the statement is read badly instead, describe the column headings and one invented line. Never attach the statement.
 
 ## GnuCash
 

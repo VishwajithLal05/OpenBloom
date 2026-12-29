@@ -11,7 +11,8 @@ import ctypes
 import math
 import re
 import threading
-from collections import Counter
+import unicodedata
+from collections import Counter, defaultdict
 from dataclasses import dataclass, field
 from datetime import date
 from decimal import Decimal
@@ -21,6 +22,7 @@ from typing import Any
 import pypdfium2 as pdfium
 import pypdfium2.raw as c
 
+from .. import __version__
 from .money import LedgerError
 
 MAX_PAGES = 400
@@ -59,65 +61,138 @@ class Line:
         return " ".join(w.text for w in self.words)
 
 
-def _letters(page: pdfium.PdfPage) -> list[tuple[str, float, float, float, float]]:
-    """Each visible letter as (letter, left, right, baseline, size), turned upright."""
+Box = tuple[float, float, float, float]  # left, bottom, right, top
+
+
+@dataclass
+class Letter:
+    text: str
+    x0: float
+    x1: float
+    y: float  # the baseline
+    size: float
+    ink: float  # where the drawn shape ends, which can differ from x1 if the font states wrong widths
+
+
+@dataclass
+class Page:
+    """What a page holds, for the report about a PDF that can't be read."""
+    width: float
+    height: float
+    turned: int
+    letters: int = 0
+    unknown: int = 0  # letters whose font doesn't say which letter they are
+    pictures: int = 0
+    covered: float = 0  # the share of the page under its largest picture
+    shapes: int = 0
+    fields: int = 0
+
+
+# Different characters for the same thing, as fonts and Arabic text settings print them.
+_SAME = str.maketrans({"‐": "-", "‑": "-", "‒": "-", "–": "-", "−": "-", "⁄": "/", "∕": "/", "٫": ".",
+                       "٬": ",", "٪": "%"})
+
+
+def _turned(box: Box, turn: float) -> Box:
+    left, bottom, right, top = box
+    if turn == 1:
+        return -top, left, -bottom, right
+    if turn == 2:
+        return -right, -top, -left, -bottom
+    if turn == 3:
+        return bottom, -right, top, -left
+    return box
+
+
+def _letters(page: pdfium.PdfPage, about: Page) -> list[Letter]:
+    """Each visible letter with its place, turned upright."""
     text = page.get_textpage()
-    found = []
+    found: list[tuple[float, str, Box, Box, tuple[float, float]]] = []
     box, x, y = c.FS_RECTF(), ctypes.c_double(), ctypes.c_double()
+    left, right, bottom, top = (ctypes.c_double() for _ in range(4))
     for i in range(text.count_chars()):
-        letter = chr(c.FPDFText_GetUnicode(text, i))
-        if letter.isspace() or not letter.isprintable() or c.FPDFText_IsGenerated(text, i) == 1:
+        code = c.FPDFText_GetUnicode(text, i)
+        if c.FPDFText_IsGenerated(text, i) == 1 or chr(code).isspace():
+            continue
+        about.letters += 1
+        if code in (0, 0xFFFD) or 0xE000 <= code <= 0xF8FF or c.FPDFText_HasUnicodeMapError(text, i) == 1:
+            about.unknown += 1
+        letter = unicodedata.normalize("NFKC", chr(code)).translate(_SAME).strip()
+        if not letter or not letter.isprintable():
             continue
         if not (c.FPDFText_GetLooseCharBox(text, i, box) and c.FPDFText_GetCharOrigin(text, i, x, y)):
             continue
+        loose = (box.left, box.bottom, box.right, box.top)
+        ink = (left.value, bottom.value, right.value, top.value) \
+            if c.FPDFText_GetCharBox(text, i, left, right, bottom, top) else loose
         turn = round(c.FPDFText_GetCharAngle(text, i) / (math.pi / 2), 2) % 4
-        found.append((turn, letter, box.left, box.right, box.bottom, box.top, x.value, y.value))
+        found.append((turn, letter, loose, ink, (x.value, y.value)))
     text.close()
     if not found:
         return []
     # Watermarks and margin notes run in another direction from the statement itself.
     main = Counter(f[0] for f in found).most_common(1)[0][0]
-    out = []
-    for turn, letter, left, right, bottom, top, ox, oy in found:
+    out, heights = [], defaultdict(list)
+    for turn, letter, loose, ink, at in found:
         if turn != main:
             continue
-        if main == 1:
-            out.append((letter, -top, -bottom, ox, right - left))
-        elif main == 2:
-            out.append((letter, -right, -left, -oy, top - bottom))
-        elif main == 3:
-            out.append((letter, bottom, top, -ox, right - left))
-        else:
-            out.append((letter, left, right, oy, top - bottom))
+        x0, low, x1, high = _turned(loose, main)
+        _, ink_low, ink_end, ink_high = _turned(ink, main)
+        out.append(Letter(letter, x0, max(x1, ink_end), _turned((*at, *at), main)[1], high - low, ink_end))
+        if re.fullmatch(r"[A-Z0-9]", letter):
+            heights[round(high - low, 1)].append(ink_high - ink_low)
+    # Some fonts, often those with Arabic letters, state a height far from what they draw. Trust the drawing.
+    real = {stated: sorted(h)[len(h) // 2] / 0.72 for stated, h in heights.items()}
+    usual = sorted(real.values())[len(real) // 2] if real else 0
+    for item in out:
+        size = real.get(round(item.size, 1), item.size if item.size > 0.5 else usual)
+        if size > 0 and not 0.7 < item.size / size < 1.45:
+            item.size = size
     return out
 
 
-def _lines(letters: list[tuple[str, float, float, float, float]], page: int) -> list[Line]:
-    rows: list[list[tuple[str, float, float, float, float]]] = []
-    for item in sorted(letters, key=lambda i: -i[3]):
-        if rows and rows[-1][0][3] - item[3] <= 0.3 * min(item[4], rows[-1][0][4]):
+def _lines(letters: list[Letter], page: int) -> list[Line]:
+    rows: list[list[Letter]] = []
+    for item in sorted(letters, key=lambda i: -i.y):
+        if rows and rows[-1][0].y - item.y <= 0.3 * min(item.size, rows[-1][0].size):
             rows[-1].append(item)
         else:
             rows.append([item])
     lines = []
     for row in rows:
-        row.sort(key=lambda i: i[1])
+        row.sort(key=lambda i: i.x0)
         words: list[Word] = []
-        previous = None
-        for letter, x0, x1, _, size in row:
-            if previous and letter == previous[0] and abs(x0 - previous[1]) < 0.12 * size:
+        previous: Letter | None = None
+        for item in row:
+            if previous and item.text == previous.text and abs(item.x0 - previous.x0) < 0.12 * item.size:
                 continue  # some banks print a letter twice to make it bold
-            if previous and x0 - words[-1].x1 < 0.14 * size:
-                words[-1].text += letter
-                words[-1].x1 = max(words[-1].x1, x1)
+            if previous and previous.x1 - item.x0 > 0.3 * item.size:
+                words[-1].x1 = max(words[-1].x0, previous.ink)  # the stated width runs over the next letter
+            if previous and item.x0 - words[-1].x1 < 0.14 * item.size:
+                words[-1].text += item.text
+                words[-1].x1 = max(words[-1].x1, item.x1)
             else:
-                words.append(Word(letter, x0, x1))
-            previous = (letter, x0)
-        lines.append(Line(page, row[0][3], sorted(i[4] for i in row)[len(row) // 2], words))
+                words.append(Word(item.text, item.x0, item.x1))
+            previous = item
+        lines.append(Line(page, row[0].y, sorted(i.size for i in row)[len(row) // 2], words))
     return lines
 
 
-def read_lines(raw: bytes, password: str = "") -> list[Line]:
+def _look(page: pdfium.PdfPage) -> Page:
+    width, height = page.get_size()
+    about = Page(width, height, page.get_rotation())
+    for item in page.get_objects(max_depth=4):
+        if item.type == c.FPDF_PAGEOBJ_IMAGE:
+            about.pictures += 1
+            left, bottom, right, top = item.get_bounds()
+            about.covered = max(about.covered, (right - left) * (top - bottom) / (width * height or 1))
+        elif item.type == c.FPDF_PAGEOBJ_PATH:
+            about.shapes += 1
+    about.fields = c.FPDFPage_GetAnnotCount(page)
+    return about
+
+
+def read_pages(raw: bytes, password: str = "") -> tuple[list[Line], list[Page]]:
     with _pdfium:
         try:
             document = pdfium.PdfDocument(raw, password=password or None)
@@ -128,16 +203,40 @@ def read_lines(raw: bytes, password: str = "") -> list[Line]:
         try:
             if len(document) > MAX_PAGES:
                 raise LedgerError(f"This PDF has more than {MAX_PAGES} pages. Import a shorter period.")
-            lines = []
+            lines, pages = [], []
             for number in range(len(document)):
                 page = document[number]
-                lines += _lines(_letters(page), number + 1)
+                about = _look(page)
+                # Some banks fill a form with the entries. This turns its fields into ordinary text, in memory only.
+                if about.fields and c.FPDFPage_Flatten(page, c.FLAT_NORMALDISPLAY) == c.FLATTEN_SUCCESS:
+                    page.close()
+                    page = document[number]
+                lines += _lines(_letters(page, about), number + 1)
+                pages.append(about)
                 page.close()
-            return lines
+            return lines, pages
         except pdfium.PdfiumError:
             raise LedgerError("A page of this PDF is damaged and can’t be read.") from None
         finally:
             document.close()
+
+
+def report(lines: list[Line], pages: list[Page]) -> str:
+    """How the PDF is built, with its contents masked, for someone fixing the reader."""
+    out = [f"OpenBloom {__version__}, PDF report. Letters are shown as x, digits as 9."]
+    for number, p in enumerate(pages[:6], 1):
+        out.append(f"Page {number}: {p.width:.0f}x{p.height:.0f} turned {p.turned},"
+                   f" letters {p.letters}, unknown {p.unknown}, pictures {p.pictures} (largest {p.covered:.0%}), shapes {p.shapes}, fields {p.fields}")
+    for line in [n for n in lines if n.page <= 2][:60]:
+        words = []
+        for w in line.words:
+            known = any(m.fullmatch(w.text) for role, m in _ROLES if role != "other")
+            text = w.text if known else "".join(
+                "9" if ch.isdigit() else ch if not ch.isalpha() else "x" if ch.isascii() else "ع"
+                if "\u0600" <= ch <= "\u06ff" else "é" for ch in w.text)
+            words.append(f"{w.x0:.0f}-{w.x1:.0f}:{text}")
+        out.append(f"{line.page} y{line.y:.0f} s{line.size:.1f} " + " ".join(words))
+    return "\n".join(out)
 
 
 # Dates ----------------------------------------------------------------------------
@@ -891,20 +990,28 @@ def _period_end(lines: list[Line], order: str) -> date | None:
     return max(past) if past else None
 
 
+def _why(pages: list[Page]) -> str:
+    letters, unknown = sum(p.letters for p in pages), sum(p.unknown for p in pages)
+    if letters < 40 or (letters < 600 * len(pages) and max(p.covered for p in pages) > 0.3):
+        return ("The entries in this PDF seem to be a picture, not text, so OpenBloom can’t read them. Scans and photos"
+                " look like this. If your bank offers another kind of statement, use that instead.")
+    if unknown > 0.2 * letters:
+        return ("This PDF doesn’t say which letters it shows, so OpenBloom can’t read it. If your bank offers another"
+                " kind of statement, use that instead.")
+    return ("OpenBloom couldn’t find a list of entries in this PDF. If your bank also offers CSV, OFX, QFX or QIF, use"
+            " that instead.")
+
+
 def read_pdf(raw: bytes, password: str = "", order: str | None = None, decimals: int = 2,
              card: bool = False, unsigned: str = "") -> dict[str, Any]:
     try:
-        lines = read_lines(raw, password)
+        lines, pages = read_pages(raw, password)
     except Locked:
         return {"format": "pdf", "locked": True, "wrong_password": bool(password), "rows": [], "skipped": 0}
-    if sum(len(w.text) for line in lines for w in line.words) < 40:
-        raise LedgerError("This PDF holds pictures of pages, not text, so OpenBloom can’t read it. Scans and photos"
-                          " look like this. Download the statement from your bank’s app or website instead.")
     reader = Reader(lines, decimals, card, unsigned)
     entries = reader.read()
     if not entries:
-        raise LedgerError("OpenBloom couldn’t find a list of entries in this PDF. If your bank also offers CSV, OFX,"
-                          " QFX or QIF, use that instead.")
+        return {"format": "pdf", "unread": _why(pages), "report": report(lines, pages), "rows": [], "skipped": 0}
     reader.settle()
     guess, ambiguous = _choose_order([e.day for e in entries], [d for days in _all_days(lines) for d in days])
     chosen = order if order in ("dmy", "mdy") and guess else guess

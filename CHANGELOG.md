@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.2, 2026-12-29
+
+- PDF statements: read entries stored in form fields, and fonts that state a wrong height
+- When a PDF can't be read, say why, and offer a masked report that helps to fix it
+
 ## 0.1.1, 2026-12-29
 
 - Import PDF bank and card statements, with or without a password. They are read on your computer, tested against the printed balance, and every line can be corrected before it is saved
