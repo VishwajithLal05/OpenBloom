@@ -24,16 +24,19 @@ A PDF is made for reading, not for importing, so choose another format if your b
 - **Tested against the balance.** If the statement prints a balance after its entries, OpenBloom tests each amount against it and says how many agree. Without one, compare the totals under the list with your statement.
 - **Lines to check.** A line that doesn't fit the balance, or doesn't say whether money came in or went out, is marked **Check** and left out until you tick it.
 - **Corrections.** You can change every date, description and amount, add a missing line, or swap money in and money out for the whole list.
+- **Pictures.** Some banks store pages as pictures, and so do scanners. OpenBloom recognises the text in them, on your computer, which takes a few seconds a page. It reads each page twice. An amount that no balance proves, or a date that is hard to read, is marked **Check**. Descriptions are never proven, so compare them with the statement.
 - **Passwords.** If the PDF has one, OpenBloom asks for it and doesn't keep it.
 
 What it can't read:
 
-- scans, photos and PDFs made of pictures. It has no text recognition
+- pictures that are blurred, handwritten or in other than Latin letters
 - statements that show entries as paragraphs or cards, without a date at the start or in a date column
 - dates outside the Western calendar, or month names other than English, German, French, Spanish, Italian, Portuguese and Dutch
 - several accounts in one PDF as separate accounts. Untick the lines that belong elsewhere
 
-If your statement is read badly, [open an issue](https://github.com/VishwajithLal05/OpenBloom/issues) with the column headings and one invented line. Never attach the statement.
+Text recognition is part of the downloads. The Mac download needs macOS 15 for it. If you start OpenBloom from the source, it is installed where it exists: Windows and Linux on 64-bit Intel or AMD, Linux on ARM, and macOS 15 or newer. Everything else works without it.
+
+If OpenBloom finds no entries, it offers a report on how the PDF is built, with every letter and digit masked except in column headings. Look through it and paste it into [an issue](https://github.com/VishwajithLal05/OpenBloom/issues). If the statement is read badly instead, describe the column headings and one invented line. Never attach the statement.
 
 ## GnuCash
 

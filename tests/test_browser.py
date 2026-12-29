@@ -110,6 +110,36 @@ def test_pdf_statement(page, tmp_path):
     expect(page.locator(".figure-big")).to_have_text("−$21.00")
 
 
+def test_pdf_that_cannot_be_read(page, tmp_path):
+    from .test_pdf import draw
+
+    start(page)
+    page.goto(page.url.split("#")[0] + "#/import")
+    letter = tmp_path / "letter.pdf"
+    letter.write_bytes(draw([(700, {40: "Dear Example, this letter is about 41.20 and holds no entries at all."})]))
+    page.locator("input[type=file]").first.set_input_files(letter)
+    expect(page.get_by_text("couldn’t find a list of entries")).to_be_visible()
+    page.get_by_text("Help get this kind of PDF read").click()
+    expect(page.get_by_label("Report")).to_have_value(re.compile("99.99"))
+
+
+def test_pdf_made_of_pictures(page, tmp_path):
+    from openbloom.ledger import ocr
+
+    from .test_pdf import INDIA, draw, photograph
+    if not ocr.available():
+        pytest.skip("text recognition isn't made for this system")
+    start(page)
+    page.goto(page.url.split("#")[0] + "#/import")
+    scan = tmp_path / "scan.pdf"
+    scan.write_bytes(photograph(draw(INDIA)))
+    page.locator("input[type=file]").first.set_input_files(scan)
+    expect(page.get_by_text("A page of this PDF is a picture")).to_be_visible(timeout=20000)
+    expect(page.get_by_text("no balance confirms the amount")).to_be_visible()
+    expect(page.get_by_role("button", name="Add 1 entry")).to_be_enabled()
+    page.screenshot(path=tmp_path / "scan.png", full_page=True)
+
+
 def test_split_edit_and_reconcile(page):
     start(page)
     page.goto(page.url.split("#")[0] + "#/accounts")

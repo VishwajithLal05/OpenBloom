@@ -8,7 +8,8 @@ dynamic = ["version"]
 description = "A local-first money ledger and market terminal. Your data stays on your computer."
 readme = "README.md"
 license = "MIT"
-license-files = ["LICENSE", "NOTICE", "openbloom/web/fonts/*.txt", "openbloom/web/vendor/LICENSES.txt"]
+license-files = ["LICENSE", "NOTICE", "openbloom/web/fonts/*.txt", "openbloom/web/vendor/LICENSES.txt",
+                 "openbloom/ledger/ocr-data/LICENSES.txt"]
 requires-python = ">=3.11"
 keywords = ["finance", "budget", "accounting", "double-entry", "terminal", "stocks", "local-first"]
 classifiers = [
@@ -29,8 +30,9 @@ dependencies = [
 
 [project.optional-dependencies]
 window = ["pywebview>=5"]
-package = ["pillow", "pyinstaller>=6.15"]
-dev = ["build", "httpx>=0.27", "playwright>=1.48", "pytest>=8", "reportlab>=4.4", "ruff>=0.8"]
+pictures = ["tesserocr>=2.9"]  # text recognition; not made for every system, so the starters go on without it
+package = ["pillow", "pyinstaller>=6.15", "tesserocr>=2.13"]
+dev = ["build", "httpx>=0.27", "playwright>=1.48", "pytest>=8", "reportlab>=4.4", "ruff>=0.8", "tesserocr>=2.9"]
 
 [project.urls]
 Homepage = "https://github.com/VishwajithLal05/OpenBloom"
