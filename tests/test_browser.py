@@ -80,6 +80,36 @@ def test_first_month(page, tmp_path):
     expect(page.locator(".figure-big")).to_have_text("$939.50")
 
 
+def test_pdf_statement(page, tmp_path):
+    from .test_pdf import draw
+
+    start(page)
+    page.goto(page.url.split("#")[0] + "#/import")
+    rows = [(740, {40: "Date", 100: "Description", 300: "Debit", 400: "Credit", 500: "Balance"}),
+            (725, {40: "13/04/2026", 100: "OPENING BALANCE", -530: "100.00"}),
+            (710, {40: "13/04/2026", 100: "GREENFIELD MARKET", -325: "10.00", -530: "90.00"}),
+            (695, {40: "14/04/2026", 100: "TEA HOUSE", -325: "7.00", -530: "75.00"}),
+            (680, {40: "15/04/2026", 100: "REFUND", -430: "5.00", -530: "80.00"})]
+    statement = tmp_path / "statement.pdf"
+    statement.write_bytes(draw(rows, password="secret"))  # noqa: S106
+    page.locator("input[type=file]").first.set_input_files(statement)
+    page.get_by_label("This PDF needs a password").fill("secret")
+    page.get_by_role("button", name="Open", exact=True).click()
+
+    expect(page.get_by_text("2 of 3 amounts agree")).to_be_visible()
+    expect(page.get_by_text("1 line needs a look")).to_be_visible()
+    expect(page.get_by_role("button", name="Add 2 entries")).to_be_visible()
+    page.get_by_label("Amount").nth(1).fill("-15")
+    page.get_by_label("Add TEA HOUSE").check()
+    page.get_by_role("button", name="Add a missing line").click()
+    expect(page.get_by_role("button", name="Add 4 entries")).to_be_disabled()
+    page.get_by_label("Description").last.fill("Bank fee")
+    page.get_by_label("Amount").last.fill("-1")
+    page.get_by_role("button", name="Add 4 entries").click()
+    expect(page.get_by_text("Bank fee")).to_be_visible()
+    expect(page.locator(".figure-big")).to_have_text("−$21.00")
+
+
 def test_split_edit_and_reconcile(page):
     start(page)
     page.goto(page.url.split("#")[0] + "#/accounts")
