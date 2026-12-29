@@ -225,8 +225,9 @@ def report(lines: list[Line], pages: list[Page]) -> str:
     """How the PDF is built, with its contents masked, for someone fixing the reader."""
     out = [f"OpenBloom {__version__}, PDF report. Letters are shown as x, digits as 9."]
     for number, p in enumerate(pages[:6], 1):
-        out.append(f"Page {number}: {p.width:.0f}x{p.height:.0f} turned {p.turned},"
-                   f" letters {p.letters}, unknown {p.unknown}, pictures {p.pictures} (largest {p.covered:.0%}), shapes {p.shapes}, fields {p.fields}")
+        out.append(f"Page {number}: {p.width:.0f}x{p.height:.0f} turned {p.turned}, letters {p.letters},"
+                   f" unknown {p.unknown}, pictures {p.pictures} (largest {p.covered:.0%}), shapes {p.shapes},"
+                   f" fields {p.fields}")
     for line in [n for n in lines if n.page <= 2][:60]:
         words = []
         for w in line.words:
