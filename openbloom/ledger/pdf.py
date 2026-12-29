@@ -3,11 +3,15 @@
 A PDF has no table, only letters at positions. So the letters are put back into lines, the table's
 heading tells which column is which, and the printed balance is used to check every amount. Anything
 that can't be settled that way is marked for the person to look at. It is never guessed silently.
+
+Pages that hold a picture of the text go through text recognition first (ocr.py). Each is read twice in different
+ways, and what the two readings disagree on is tried against the balance or marked.
 """
 
 from __future__ import annotations
 
 import ctypes
+import hashlib
 import math
 import re
 import threading
@@ -23,6 +27,7 @@ import pypdfium2 as pdfium
 import pypdfium2.raw as c
 
 from .. import __version__
+from . import ocr
 from .money import LedgerError
 
 MAX_PAGES = 400
@@ -33,6 +38,9 @@ BROKEN = "The printed balance doesn’t follow. This amount may be wrong, or a l
 UNDATED = "No date is printed on this line, so the one above it was used."
 WORDLESS = "No description was found for this amount."
 BOTH = "This line has both money in and money out."
+UNPROVEN = "This was read from a picture, and no balance confirms the amount."
+UNSURE_DAY = "The date was hard to read in the picture."
+UNORDERED = "This date doesn’t follow the ones around it, so it may have been misread."
 
 
 class Locked(Exception):
@@ -219,6 +227,177 @@ def read_pages(raw: bytes, password: str = "") -> tuple[list[Line], list[Page]]:
             raise LedgerError("A page of this PDF is damaged and can’t be read.") from None
         finally:
             document.close()
+
+
+# Pictures to lines ----------------------------------------------------------------
+
+_NUMBERLIKE = re.compile(r"\D{0,4}\d[\d.,/\-]*\d(\D{0,3})")
+_ALIKE = str.maketrans("OoIl", "0011")  # letters that recognition gives for digits
+_DATELIKE = re.compile(r"\w{1,3}([/.\-])\w{1,4}\1\w{2,6}")
+_recognised: tuple[bytes, dict[int, Any]] = (b"", {})  # the last PDF, so that a changed option doesn't read it again
+
+
+@dataclass
+class Doubt:
+    """A word that the two readings of a picture see differently."""
+    word: Word
+    other: str
+    page: int
+    y: float
+
+
+def _recognise(raw: bytes, password: str, numbers: list[int]) -> dict[int, Any]:
+    """Page number to (scale, height in dots, first reading, second reading)."""
+    global _recognised
+    key = hashlib.sha256(raw + repr(numbers).encode()).digest()
+    if _recognised[0] == key:
+        return _recognised[1]
+    out: dict[int, Any] = {}
+    for start in range(0, len(numbers), 4):  # a few at a time, because pictures of pages are large
+        pictures = []
+        with _pdfium:
+            document = pdfium.PdfDocument(raw, password=password or None)
+            document.init_forms()
+            for number in numbers[start:start + 4]:
+                page = document[number - 1]
+                scale = min(ocr.DPI / 72, 4200 / max(page.get_size()))
+                image = page.render(scale=scale, grayscale=True)
+                pictures.append((scale, ocr.Picture(bytes(image.buffer), image.width, image.height, image.stride)))
+                image.close()
+                page.close()
+            document.close()
+        for number, (scale, _), (turned, first, second) in zip(
+                numbers[start:], pictures, ocr.read([p for _, p in pictures])):
+            out[number] = scale, turned.height, first, second
+    _recognised = key, out
+    return out
+
+
+def _is_number(text: str) -> bool:
+    return bool(_read_day(text) or re.fullmatch(rf"{_STRICT[2]}|{_STRICT[3]}", text))
+
+
+def _seen_lines(number: int, scale: float, height: int, first: list[ocr.Seen], second: list[ocr.Seen]
+                ) -> tuple[list[Line], list[Doubt]]:
+    """The lines of a page that was recognised, and the numbers and dates in it that were read in two ways."""
+    def tidy(words: list[ocr.Seen]) -> list[ocr.Seen]:
+        out = []
+        for w in words:
+            text = unicodedata.normalize("NFKC", w.text).translate(_SAME).strip("|[]{}_~=—‘’“”'\"")
+            digits = text.translate(_ALIKE)
+            if digits != text and re.search(r"\d", text) and _is_number(digits):
+                text = digits
+            if re.search(r"\w", text) or text in ("-", "+", "("):
+                out.append(ocr.Seen(text, w.sure, w.x0, w.x1, w.y, w.height))
+        return out
+
+    first, second = tidy(first), tidy(second)
+    tall = sorted(w.height for w in first if re.fullmatch(r"[A-Z0-9]{2,}", w.text) and w.sure > 60)
+    size = tall[len(tall) // 2] / 0.72 if tall else 10 * scale
+    others: dict[int, str] = {}
+    for b in second:
+        same = [a for a in first if abs(a.y - b.y) < 0.4 * size
+                and min(a.x1, b.x1) - max(a.x0, b.x0) > 0.5 * min(a.x1 - a.x0, b.x1 - b.x0)]
+        if not same:
+            if b.sure > 60:
+                first.append(b)
+                others[id(b)] = ""
+        elif len(same) == 1 and same[0].text == b.text:
+            others[id(same[0])] = b.text
+        elif _is_number(b.text) and not any(_is_number(a.text) for a in same):
+            first = [a for a in first if all(a is not s for s in same)] + [b]
+            others[id(b)] = " ".join(a.text for a in same)
+        elif len(same) == 1:
+            others[id(same[0])] = b.text
+    rows: list[list[ocr.Seen]] = []
+    for w in sorted(first, key=lambda w: w.y):
+        if rows and w.y - sum(o.y for o in rows[-1]) / len(rows[-1]) <= 0.4 * size:
+            rows[-1].append(w)
+        else:
+            rows.append([w])
+    lines, doubts = [], []
+    for row in rows:
+        y = (height - sum(w.y for w in row) / len(row)) / scale
+        words = []
+        for w in sorted(row, key=lambda w: w.x0):
+            # A number that fell apart at its comma or point, such as "72.321 ,63"
+            joined = words[-1].text + w.text if words and w.x0 / scale - words[-1].x1 < 0.5 * size / scale else ""
+            if joined and (words[-1].text[-1] in ".," or w.text[0] in ".,") and _is_number(joined.lstrip("+-(")):
+                words[-1].text = joined
+                words[-1].x1 = w.x1 / scale
+                continue
+            words.append(Word(w.text, w.x0 / scale, w.x1 / scale))
+            if others.get(id(w), "") != w.text and _NUMBERLIKE.search(w.text + " " + others.get(id(w), "")):
+                doubts.append(Doubt(words[-1], others.get(id(w), ""), number, y))
+        lines.append(Line(number, y, size / scale, words))
+    return lines, doubts
+
+
+def _orders(entries: list[Entry]) -> dict[int, bool]:
+    """For each entry, whether its date fits between the ones before and after it."""
+    order = _choose_order([e.day for e in entries], [])[0] or "dmy"
+    days = [e.day.resolve(order, 2024) for e in entries]
+    pairs = [(a, b) for a, b in pairwise(days) if a and b]
+    if sum(a > b for a, b in pairs) > sum(a < b for a, b in pairs):
+        days = days[::-1]
+        entries = entries[::-1]
+    # The longest run of dates in order is taken as right, and what falls outside it as doubtful.
+    best: list[tuple[int, int]] = []
+    for i, day in enumerate(days):
+        length, link = 0, -1
+        for j in range(max(0, i - 200), i):
+            if day and days[j] and days[j] <= day and best[j][0] > length:
+                length, link = best[j][0], j
+        best.append((length + 1 if day else 0, link))
+    fits = dict.fromkeys(map(id, entries), False)
+    at = max(range(len(best)), key=lambda i: best[i][0]) if best else -1
+    while at >= 0:
+        fits[id(entries[at])] = True
+        at = best[at][1]
+    return fits
+
+
+def _settled(lines: list[Line], doubts: list[Doubt], pictures: set[int], *options: Any) -> Reader:
+    """Reads the lines, using the second reading of a number wherever that makes the balance or the dates agree."""
+    def attempt() -> tuple[tuple[int, int], Reader]:
+        reader = Reader(lines, *options)
+        reader.read()
+        reader.settle()
+        return (sum(e.verified for e in reader.entries), sum(_orders(reader.entries).values())), reader
+
+    score, reader = attempt()
+    for doubt in doubts[:200]:
+        if not _is_number(doubt.other):
+            continue
+        doubt.word.text, doubt.other = doubt.other, doubt.word.text
+        better, other = attempt()
+        if better > score:
+            score, reader = better, other
+        else:
+            doubt.word.text, doubt.other = doubt.other, doubt.word.text
+    fits = _orders(reader.entries)
+    unsure = [(d, day) for d in doubts if (day := _read_day(d.word.text))]
+    for e in reader.entries:
+        if e.page not in pictures:
+            continue
+        if not e.verified and not e.check:
+            e.check.append(UNPROVEN)
+        if not e.dated and UNDATED not in e.check and e.words \
+                and (_DATELIKE.fullmatch(e.words[0][2]) or e.words[0][2].lower() in _MONTHS):
+            e.check.append(UNDATED)  # there was a date, but not one that makes sense
+        if any(day == e.day and d.page == e.page and (not e.dated or abs(d.y - e.y) < 12) for d, day in unsure):
+            e.check.append(UNSURE_DAY)
+        elif not fits[id(e)]:
+            e.check.append(UNORDERED)
+    # A line with a date but no entry may have had an amount that couldn't be made out.
+    told = {(n["page"], n["text"]) for n in reader.left_out}
+    for line in lines if reader.entries else []:
+        hit = _day_at(line.words, 0, line.size)
+        if line.page in pictures and hit and len(line.words) > hit[1] + 1 and re.search(r"\d", line.words[-1].text) \
+                and not _BALANCE_LINE.search(line.text) and (line.page, line.text[:200]) not in told \
+                and not any(e.page == line.page and abs(e.y - line.y) < 1.2 * line.size for e in reader.entries):
+            reader.left_out.append({"page": line.page, "text": line.text[:200]})
+    return reader
 
 
 def report(lines: list[Line], pages: list[Page]) -> str:
@@ -991,16 +1170,24 @@ def _period_end(lines: list[Line], order: str) -> date | None:
     return max(past) if past else None
 
 
-def _why(pages: list[Page]) -> str:
+def _why(pages: list[Page], recognised: bool) -> str:
+    if recognised:
+        return ("OpenBloom couldn’t find a list of entries in this PDF, and looking at its pages as pictures didn’t"
+                " help. If your bank offers another kind of statement, use that instead.")
     letters, unknown = sum(p.letters for p in pages), sum(p.unknown for p in pages)
-    if letters < 40 or (letters < 600 * len(pages) and max(p.covered for p in pages) > 0.3):
-        return ("The entries in this PDF seem to be a picture, not text, so OpenBloom can’t read them. Scans and photos"
-                " look like this. If your bank offers another kind of statement, use that instead.")
+    if any(p.pictures or p.shapes for p in pages) \
+            and (letters < 40 or (letters < 600 * len(pages) and max(p.covered for p in pages) > 0.3)):
+        return ("The entries in this PDF seem to be a picture, not text. OpenBloom can recognise text in pictures, but"
+                " that part isn’t installed or doesn’t run on this system. The guide to importing says what it needs.")
     if unknown > 0.2 * letters:
         return ("This PDF doesn’t say which letters it shows, so OpenBloom can’t read it. If your bank offers another"
                 " kind of statement, use that instead.")
     return ("OpenBloom couldn’t find a list of entries in this PDF. If your bank also offers CSV, OFX, QFX or QIF, use"
             " that instead.")
+
+
+def _is_picture(page: Page) -> bool:
+    return page.letters < 40 and (page.covered > 0.3 or page.shapes > 300)
 
 
 def read_pdf(raw: bytes, password: str = "", order: str | None = None, decimals: int = 2,
@@ -1011,9 +1198,29 @@ def read_pdf(raw: bytes, password: str = "", order: str | None = None, decimals:
         return {"format": "pdf", "locked": True, "wrong_password": bool(password), "rows": [], "skipped": 0}
     reader = Reader(lines, decimals, card, unsigned)
     entries = reader.read()
+    # Without any entries, look at every page: the letters may be missing, scrambled or just a cover sheet.
+    seek = [n for n, p in enumerate(pages, 1)
+            if (_is_picture(p) if entries else p.letters or p.pictures or p.shapes)]
+    recognised: list[int] = []
+    if seek and ocr.available():
+        if len(seek) > ocr.MAX_PAGES:
+            raise LedgerError(f"This PDF has more than {ocr.MAX_PAGES} pages of pictures. Import a shorter period.")
+        found, doubts = {}, []
+        for number, seen in _recognise(raw, password, seek).items():
+            found[number], more = _seen_lines(number, *seen)
+            doubts += more
+        together = [n for number in range(1, len(pages) + 1)
+                    for n in found.get(number, [k for k in lines if k.page == number])]
+        recognised = seek
+        reader = _settled(together, doubts, set(seek), decimals, card, unsigned)
+        if reader.entries or not lines:
+            lines = together
+        entries = reader.entries
+    else:
+        reader.settle()
     if not entries:
-        return {"format": "pdf", "unread": _why(pages), "report": report(lines, pages), "rows": [], "skipped": 0}
-    reader.settle()
+        return {"format": "pdf", "unread": _why(pages, bool(recognised)), "report": report(lines, pages), "rows": [],
+                "skipped": 0}
     guess, ambiguous = _choose_order([e.day for e in entries], [d for days in _all_days(lines) for d in days])
     chosen = order if order in ("dmy", "mdy") and guess else guess
     ends = _period_end(lines, chosen or "dmy") if any(e.day.year is None for e in entries) else None
@@ -1035,4 +1242,5 @@ def read_pdf(raw: bytes, password: str = "", order: str | None = None, decimals:
             "ambiguous_dates": ambiguous and order is None,
             "guessed_year": ends is None and any(e.day.year is None for e in entries),
             "unsigned": unsigned, "no_direction": bool(unsigned) or any(DIRECTION in e.check for e in entries),
-            "verified": sum(e.verified for e in entries), "left_out": reader.left_out}
+            "verified": sum(e.verified for e in entries), "left_out": reader.left_out,
+            "pictures": recognised, "pictures_unread": [] if recognised else seek}

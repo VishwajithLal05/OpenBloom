@@ -8,15 +8,24 @@ from openbloom import __version__
 
 ICON = str(ROOT / "packaging" / "icon.png")
 MAC = sys.platform == "darwin"
+OCR = "openbloom/ledger/ocr-data"
+datas, binaries = [(str(ROOT / OCR), OCR)], []
+if sys.platform == "win32":  # its libraries sit in a folder of their own, which PyInstaller doesn't look in
+    from PyInstaller.utils.hooks import collect_delvewheel_libs_directory
+    datas, binaries = collect_delvewheel_libs_directory("tesserocr", datas=datas, binaries=binaries)
 
 a = Analysis(
     [str(ROOT / "packaging" / "start.py")],
     pathex=[str(ROOT)],
-    datas=[(str(ROOT / "openbloom" / "web"), "openbloom/web"), (str(ROOT / "LICENSE"), "."), (str(ROOT / "NOTICE"), "."),
+    binaries=binaries,
+    datas=[*datas, (str(ROOT / "openbloom" / "web"), "openbloom/web"), (str(ROOT / "LICENSE"), "."), (str(ROOT / "NOTICE"), "."),
            (str(ROOT / "build" / "THIRD-PARTY-LICENCES.txt"), ".")],
-    hiddenimports=["webview"] if sys.platform in ("win32", "darwin") else [],
+    hiddenimports=["tesserocr", *(["webview"] if sys.platform in ("win32", "darwin") else [])],
     excludes=["tkinter", "matplotlib", "IPython", "pytest", "playwright", "PyQt5", "PyQt6", "PySide6", "gi"],
 )
+if sys.platform == "linux":
+    a.binaries = [(name, str(ROOT / "build" / "no_jbig.so") if "libjbig" in name else path, kind)
+                  for name, path, kind in a.binaries]
 pyz = PYZ(a.pure)
 if MAC:
     exe = EXE(pyz, a.scripts, exclude_binaries=True, name="OpenBloom", console=False)

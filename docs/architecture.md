@@ -19,6 +19,7 @@ flowchart LR
 | `openbloom/ledger/reports.py` | Net worth, budgets, holdings, insights |
 | `openbloom/ledger/importers.py` | Bank files and GnuCash |
 | `openbloom/ledger/pdf.py` | PDF statements: letters to lines, columns from the heading, amounts tested against the balance |
+| `openbloom/ledger/ocr.py` | Text recognition for PDF pages that are pictures, with Tesseract and the model in `ocr-data` |
 | `openbloom/market/base.py` | What a data source must provide |
 | `openbloom/market/service.py` | Caching and side-by-side lookups |
 | `openbloom/market/analytics.py` | Indicators and the trend reading |

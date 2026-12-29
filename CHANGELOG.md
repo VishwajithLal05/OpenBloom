@@ -2,6 +2,7 @@
 
 ## 0.1.2, 2026-12-29
 
+- PDF statements made of pictures, such as scans: the text is recognised on your computer, and what the balance can't prove is marked
 - PDF statements: read entries stored in form fields, and fonts that state a wrong height
 - When a PDF can't be read, say why, and offer a masked report that helps to fix it
 
