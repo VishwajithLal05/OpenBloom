@@ -114,7 +114,8 @@ def main(argv: list[str] | None = None) -> int:
         if not _wait(url):
             raise SystemExit("OpenBloom did not start.")
         webview.settings["ALLOW_DOWNLOADS"] = True
-        webview.create_window("OpenBloom", url, width=1440, height=900, min_size=(960, 640))
+        # filling the screen keeps every button in view on small laptops
+        webview.create_window("OpenBloom", url, width=1440, height=900, min_size=(800, 560), maximized=True)
         # keeps the panel layout between runs
         webview.start(private_mode=False, storage_path=str(config.data_dir() / "window"))
         server.should_exit = True
