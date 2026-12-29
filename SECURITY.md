@@ -2,7 +2,7 @@
 
 OpenBloom holds people's finances, so reports are taken seriously.
 
-**Report privately.** On the repository's **Security** tab, choose **Report a vulnerability**. Please don't open a public issue. Leave out real financial data.
+**Report privately.** Use [Report a vulnerability](https://github.com/VishwajithLal05/OpenBloom/security/advisories/new). Please don't open a public issue. Leave out real financial data.
 
 Fixes go into the latest version. There is no bounty.
 

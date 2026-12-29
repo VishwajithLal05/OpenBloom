@@ -12,7 +12,7 @@ OpenBloom is a free, open-source app with two sides. **Money** keeps your accoun
 
 ## Start
 
-You need [Python 3.11 or newer](https://www.python.org/downloads/). Download this repository (**Code**, then **Download ZIP**) and unpack it. Then:
+You need [Python 3.11 or newer](https://www.python.org/downloads/). [Download OpenBloom](https://github.com/VishwajithLal05/OpenBloom/archive/refs/heads/main.zip) and unpack it. Then:
 
 | System | What to do |
 | --- | --- |
@@ -22,7 +22,7 @@ You need [Python 3.11 or newer](https://www.python.org/downloads/). Download thi
 
 The first start downloads the parts it needs and takes about a minute. OpenBloom then opens in your browser. Choose **Look around with a demo** to try it before entering anything.
 
-If you use Python tools already, `pip install .` gives you an `openbloom` command. Add `--window` to open it in its own window after `pip install ".[window]"`.
+If you use Python tools already, `git clone https://github.com/VishwajithLal05/OpenBloom.git`, then `pip install .` in that folder, gives you an `openbloom` command. Add `--window` to open it in its own window after `pip install ".[window]"`.
 
 ## What it does
 
@@ -72,6 +72,6 @@ Bug reports, ideas and code are welcome. Start with [CONTRIBUTING.md](CONTRIBUTI
 
 ## Licence
 
-[Apache 2.0](LICENSE). Bundled components are listed in [docs/third-party.md](docs/third-party.md). Price charts use [TradingView Lightweight Charts™](https://www.tradingview.com/).
+[MIT](LICENSE). Bundled components keep their own licences, listed in [docs/third-party.md](docs/third-party.md). Price charts use [TradingView Lightweight Charts™](https://www.tradingview.com/).
 
 OpenBloom is an independent project. It is not affiliated with or endorsed by Bloomberg, Yahoo, OpenBB, GnuCash or TradingView. Their names belong to them.
