@@ -271,6 +271,8 @@ function PdfNotes({ view, doubts, onUnsigned, onSwap }) {
     <p><b>Check these lines against your PDF before you add them.</b> ${view.verified === n ? "Every amount agrees with the balance printed on the statement."
       : view.verified ? `${view.verified} of ${n} amounts agree with the balance printed on the statement.`
       : "OpenBloom found no running balance to test the amounts against, so mistakes are possible."} You can change any date, description or amount here. Money out has a minus.</p>
+    ${view.pictures.length > 0 && html`<p class="problem">${view.pictures.length === 1 ? "A page of this PDF is a picture" : `${view.pictures.length} pages of this PDF are pictures`}, so OpenBloom recognised the text in ${view.pictures.length === 1 ? "it" : "them"}. The balance can’t prove dates and descriptions, so compare those with your statement.</p>`}
+    ${view.pictures_unread.length > 0 && html`<p class="problem">Page ${view.pictures_unread.join(", ")} ${view.pictures_unread.length === 1 ? "is a picture" : "are pictures"} and couldn’t be read here. Any entries there are missing below.</p>`}
     ${doubts > 0 && html`<p class="problem">${doubts} ${doubts === 1 ? "line needs" : "lines need"} a look, marked <b>Check</b> below. ${doubts === 1 ? "It is" : "They are"} left out until you tick ${doubts === 1 ? "it" : "them"}.</p>`}
     ${view.guessed_year && html`<p class="problem">The statement doesn’t print a year, so OpenBloom used the most recent one that fits. Check the dates.</p>`}
     <div class="row wrap">${view.no_direction && html`<label class="row">Amounts without a sign are <select style="width:auto" value=${view.unsigned} onChange=${(e) => onUnsigned(e.target.value)}><option value="">not known</option><option value="out">money out</option><option value="in">money in</option></select></label>`}
@@ -346,7 +348,7 @@ function Import({ accounts, status }) {
     <section class="sheet stack"><h2>From your bank</h2><p class="soft">Download a CSV, OFX, QFX or QIF file from your bank, then choose it here. If your bank only gives you a PDF statement, choose that.</p>
       <div class="pair"><${Field} label="Which account is it for?"><${AccountPicker} accounts=${accounts} groups=${["money", "debt"]} value=${account} onChange=${(v) => { setAccount(v); if (file) read.run(file, v); }} /><//>
         <${Field} label="File"><input type="file" accept=".csv,.txt,.tsv,.ofx,.qfx,.qif,.pdf" onChange=${(e) => e.target.files[0] && read.run(e.target.files[0])} /><//></div>
-      ${read.busy && html`<p class="soft" role="status">Reading the file…</p>`}
+      ${read.busy && html`<p class="soft" role="status">Reading the file… A PDF made of pictures takes a few seconds for each page.</p>`}
       <${Problem} error=${read.error ?? save.error} />
       ${view?.locked && html`<form class="row wrap" style="align-items:flex-end" onSubmit=${(e) => { e.preventDefault(); read.run(file); }}>
         <${Field} label="This PDF needs a password" hint="Your bank tells you what it is, often in the email the statement came with. OpenBloom doesn’t keep it."><input type="password" autocomplete="off" value=${secret} onInput=${(e) => setSecret(e.target.value)} /><//>
