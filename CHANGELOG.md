@@ -1,0 +1,11 @@
+# Changelog
+
+## 0.1.0, unreleased
+
+First version.
+
+- Money: accounts, split entries, statement matching, budgets, goals, investments, reports, several currencies
+- Import from CSV, OFX, QFX, QIF and GnuCash; export to CSV and JSON
+- Terminal: 23 functions in up to four linked panels, a trend reading, watchlist and alerts
+- Automatic backups and restore
+- A demo with an invented household and market

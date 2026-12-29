@@ -1,0 +1,7 @@
+* text=auto
+*.command text eol=lf
+*.sh text eol=lf
+*.bat text eol=crlf
+*.woff2 binary
+*.png binary
+openbloom/web/vendor/* linguist-vendored
