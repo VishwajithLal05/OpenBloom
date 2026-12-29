@@ -10,19 +10,26 @@ OpenBloom is a free, open-source app with two sides. **Money** keeps your accoun
 
 *The screenshots show the built-in demo. Its household, companies and prices are invented.*
 
-## Start
+## Download
 
-You need [Python 3.11 or newer](https://www.python.org/downloads/). [Download OpenBloom](https://github.com/VishwajithLal05/OpenBloom/archive/refs/heads/main.zip) and unpack it. Then:
+Get the file for your system and open it. There is nothing else to install.
 
-| System | What to do |
-| --- | --- |
-| Windows | Double-click `start.bat` |
-| macOS | Double-click `start.command`. If macOS blocks it, run `./start.command` in Terminal |
-| Linux | Run `./start.sh` |
+| System | Download | Open it |
+| --- | --- | --- |
+| Windows 10 or 11 | [OpenBloom-Windows.exe](https://github.com/VishwajithLal05/OpenBloom/releases/latest/download/OpenBloom-Windows.exe) | Double-click it |
+| Mac | [OpenBloom-Mac-Intel.zip](https://github.com/VishwajithLal05/OpenBloom/releases/latest/download/OpenBloom-Mac-Intel.zip) | Double-click the zip, then OpenBloom. Macs with an Apple chip run it through Rosetta, or natively with the Apple-Silicon file when the [release page](https://github.com/VishwajithLal05/OpenBloom/releases/latest) has one |
+| Linux (64-bit Intel or AMD) | [OpenBloom-Linux.tar.gz](https://github.com/VishwajithLal05/OpenBloom/releases/latest/download/OpenBloom-Linux.tar.gz) | Unpack it and run `OpenBloom`. It opens in your browser |
 
-The first start downloads the parts it needs and takes about a minute. OpenBloom then opens in your browser. Choose **Look around with a demo** to try it before entering anything.
+**Your computer will warn you the first time**, because the files are not signed with a paid Microsoft or Apple certificate.
 
-If you use Python tools already, `git clone https://github.com/VishwajithLal05/OpenBloom.git`, then `pip install .` in that folder, gives you an `openbloom` command. Add `--window` to open it in its own window after `pip install ".[window]"`.
+- **Windows:** at "Windows protected your PC", choose **More info**, then **Run anyway**.
+- **Mac:** close the message, open **System Settings > Privacy & Security**, scroll down and choose **Open Anyway**.
+
+Choose **Look around with a demo** to try OpenBloom before entering anything.
+
+### Run it from the code instead
+
+You need [Python 3.11 or newer](https://www.python.org/downloads/). [Download the code](https://github.com/VishwajithLal05/OpenBloom/archive/refs/heads/main.zip), unpack it, and open `start.bat` on Windows, `start.command` on a Mac or `start.sh` on Linux. The first start fetches what it needs and takes about a minute. If you use Python tools already, `pip install .` in that folder gives you an `openbloom` command.
 
 ## What it does
 

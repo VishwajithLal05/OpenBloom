@@ -1,11 +1,14 @@
 name: Release
 on:
   push:
-    tags: ["v*"]
     branches: [main]
     paths: ["packaging/**", ".github/workflows/release.yml", "openbloom/cli.py"]
   workflow_dispatch:
     inputs:
+      release:
+        description: Make a draft release from the finished apps
+        type: boolean
+        default: true
       yahoo:
         description: Also ask Yahoo Finance for one price from each finished app
         type: boolean
@@ -21,9 +24,6 @@ jobs:
         with:
           python-version: "3.13"
       - run: pip install -e ".[dev]"
-      - name: Check that the tag matches the version
-        if: github.ref_type == 'tag'
-        run: test "$GITHUB_REF_NAME" = "v$(python -c 'import openbloom; print(openbloom.__version__)')"
       - run: pytest -m "not browser and not live"
 
   build:
@@ -50,7 +50,7 @@ jobs:
             dist/window-*.png
 
   release:
-    if: github.ref_type == 'tag'
+    if: inputs.release
     needs: [test, build]
     runs-on: ubuntu-latest
     permissions:
@@ -61,8 +61,10 @@ jobs:
         with:
           path: files
           merge-multiple: true
-      - run: rm -f files/window-*.png && ls -l files
-      - run: gh release create "$GITHUB_REF_NAME" files/* --title "OpenBloom ${GITHUB_REF_NAME#v}" --notes-file packaging/release-notes.md
+      # A draft, so that someone can look at the pictures and try the files. Delete the pictures, then publish.
+      - run: |
+          version=$(sed -n 's/^__version__ = "\(.*\)"/\1/p' openbloom/__init__.py)
+          gh release create "v$version" files/* --draft --target "$GITHUB_SHA" --title "OpenBloom $version" --notes-file packaging/release-notes.md
         env:
           GH_TOKEN: ${{ github.token }}
 
@@ -89,9 +91,10 @@ jobs:
           path: |
             dist/OpenBloom-*
             dist/window-*.png
-      - if: github.ref_type == 'tag'
+      - if: inputs.release
         run: |
-          for _ in $(seq 60); do gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1 && break; sleep 10; done
-          gh release upload "$GITHUB_REF_NAME" dist/OpenBloom-Mac-Apple-Silicon.zip --clobber
+          tag=v$(sed -n 's/^__version__ = "\(.*\)"/\1/p' openbloom/__init__.py)
+          for _ in $(seq 60); do gh release view "$tag" >/dev/null 2>&1 && break; sleep 10; done
+          gh release upload "$tag" dist/OpenBloom-Mac-Apple-Silicon.zip --clobber
         env:
           GH_TOKEN: ${{ github.token }}
