@@ -86,3 +86,12 @@ def test_alerts_fire_once(client):
     first = client.get("/api/market/alerts").json()
     assert len(first["fired"]) == 1 and first["rows"][0]["trigger_price"] > 0
     assert client.get("/api/market/alerts").json()["fired"] == []
+
+
+def test_quit_is_offered_only_when_a_browser_shows_the_app(client):
+    assert client.get("/api/status").json()["can_quit"] is False
+    assert client.post("/api/quit").status_code == 409
+    stopped = []
+    client.app.state.quit = lambda: stopped.append(True)
+    assert client.get("/api/status").json()["can_quit"] is True
+    assert client.post("/api/quit").status_code == 200 and stopped

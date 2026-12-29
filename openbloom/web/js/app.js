@@ -66,6 +66,7 @@ function Settings({ status, back }) {
   const save = useAction(async (change) => { await api("/settings", change); changed(); toast("Saved"); });
   const copy = useAction(async () => { await api("/backups", {}); backups.reload(); toast("Backup made"); });
   const [sure, setSure] = useState(null);
+  const quit = useAction(async () => { await api("/quit", {}); render(html`<p class="starting">OpenBloom has stopped. You can close this tab.</p>`, document.getElementById("app")); });
   const restore = useAction(async (action) => { await action(); setSure(null); changed(); toast("Backup restored"); });
   const upload = (f) => () => { const form = new FormData(); form.append("file", f); return api("/backups/upload", form); };
   return html`<main class="money" style="grid-template-columns:minmax(0,760px);justify-content:center"><div class="page"><div class="page-head"><h1>Settings</h1><button class="button push" onClick=${back}>Done</button></div>
@@ -77,6 +78,7 @@ function Settings({ status, back }) {
       <${Field} label="Restore from a file"><input type="file" accept=".db" onChange=${(e) => e.target.files[0] && setSure({ label: e.target.files[0].name, action: upload(e.target.files[0]) })} /><//></section>`}
     <section class="sheet stack"><h2>Take your data out</h2><p class="soft">Your records belong to you, in formats other programs can read.</p><div class="row wrap"><a class="button" style="text-decoration:none" href="/api/export/transactions.csv" download>Entries as CSV</a><a class="button" style="text-decoration:none" href="/api/export/book.json" download>Whole book as JSON</a></div></section>
     <section class="sheet stack"><h2>About</h2><p>OpenBloom ${status.version}, free software under the MIT licence. Your book is stored in ${status.folder}. The file is not encrypted, so protect your computer with a password.</p>
+      ${status.can_quit && html`<div class="row"><button class="button" disabled=${quit.busy} onClick=${() => quit.run()}>Quit OpenBloom</button><span class="soft">Closing the browser tab leaves it running.</span></div><${Problem} error=${quit.error} />`}
       <p class="soft">OpenBloom explains and records; it does not give financial advice. It is not connected with Bloomberg, Yahoo, OpenBB or GnuCash. Price charts use TradingView Lightweight Charts™, © TradingView, Inc. <a href="https://www.tradingview.com/" target="_blank" rel="noopener noreferrer">tradingview.com</a></p></section></div>
     ${sure && html`<${Dialog} title="Restore this backup?" onClose=${() => setSure(null)}><p>Everything in your book will go back to ${sure.label}. A backup of how it is now will be made first.</p><${Problem} error=${restore.error} /><div class="row"><button class="button main" disabled=${restore.busy} onClick=${() => restore.run(sure.action)}>Restore</button><button class="button" onClick=${() => setSure(null)}>Cancel</button></div><//>`}</main>`;
 }
