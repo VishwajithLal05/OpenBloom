@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.1.1, 2026-12-29
 
 - Import PDF bank and card statements, with or without a password. They are read on your computer, tested against the printed balance, and every line can be corrected before it is saved
 
