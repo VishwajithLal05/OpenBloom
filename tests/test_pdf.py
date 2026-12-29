@@ -1,20 +1,26 @@
 """PDF statements. Every statement here is invented and drawn by the test; never add a real one."""
 
 import io
+import re
 from decimal import Decimal
 
+import pypdfium2 as pdfium
 import pytest
 from reportlab.lib import pdfencrypt
+from reportlab.pdfbase import pdfmetrics
+from reportlab.pdfbase.ttfonts import TTFont
 from reportlab.pdfgen.canvas import Canvas
 
 from openbloom.ledger import importers as im
+from openbloom.ledger import ocr, pdf
 from openbloom.ledger.money import LedgerError
 
 
-def draw(*pages, password=None, rotate=0, watermark=False, size=9):
+def draw(*pages, password=None, rotate=0, watermark=False, size=9, font="Helvetica"):
     """A PDF from pages of (y, {x: text}). A negative x is a right edge, as banks print amounts."""
     out = io.BytesIO()
-    canvas = Canvas(out, pagesize=(595, 842), encrypt=password and pdfencrypt.StandardEncryption(password,
+    canvas = Canvas(out, pagesize=(595, 842), pageCompression=0,
+                    encrypt=password and pdfencrypt.StandardEncryption(password,
         strength=128))
     for page in pages:
         if rotate == 90:
@@ -29,12 +35,20 @@ def draw(*pages, password=None, rotate=0, watermark=False, size=9):
             canvas.setFont("Helvetica", 60)
             canvas.drawString(0, 0, "SPECIMEN 12.34")
             canvas.restoreState()
-        canvas.setFont("Helvetica", size)
+        canvas.setFont(font, size)
         for y, cells in page:
             for x, text in cells.items():
                 (canvas.drawRightString if x < 0 else canvas.drawString)(abs(x), y, text)
         canvas.showPage()
     canvas.save()
+    return out.getvalue()
+
+
+def photograph(raw, side=0, dpi=150):
+    """The same statement as pictures of its pages, like a scan."""
+    pages = [p.render(scale=dpi / 72).to_pil().convert("L").rotate(side, expand=True) for p in pdfium.PdfDocument(raw)]
+    out = io.BytesIO()
+    pages[0].save(out, "PDF", save_all=True, append_images=pages[1:], resolution=dpi)
     return out.getvalue()
 
 
@@ -209,11 +223,83 @@ def test_password():
     assert len(read(raw, password="secret")["rows"]) == 2  # noqa: S106
 
 
+def test_font_that_states_a_wrong_height():
+    pdfmetrics.registerFont(TTFont("Vera", "Vera.ttf"))
+    raw = draw(INDIA, INDIA_2, font="Vera", size=6)
+    tall = re.sub(rb"/Ascent \d+", b"/Ascent 3000", re.sub(rb"/Descent -?\d+", b"/Descent -2000", raw))
+    assert tall != raw and brief(read(tall)) == brief(read(raw)) and len(read(tall)["rows"]) == 3
+
+
+def test_entries_held_in_form_fields():
+    out = io.BytesIO()
+    canvas = Canvas(out)
+    for x, text in {40: "Date", 120: "Description", 300: "Debit", 400: "Credit", 500: "Balance"}.items():
+        canvas.drawString(x, 700, text)
+    for y, day, balance in ((680, "13/04/2026", "90.00 Cr"), (660, "14/04/2026", "80.00 Cr")):
+        for x, text in {40: day, 120: "TEA HOUSE", 300: "10.00", 500: balance}.items():
+            canvas.acroForm.textfield(value=text, x=x, y=y, width=78, height=16, fontSize=9, name=f"{x}-{y}")
+    canvas.save()
+    assert brief(read(out.getvalue())) == [("2026-04-13", "-10.00", "TEA HOUSE"), ("2026-04-14", "-10.00", "TEA HOUSE")]
+
+
+recognises = pytest.mark.skipif(not ocr.available(), reason="text recognition isn't made for this system")
+
+
+@recognises
+@pytest.mark.parametrize("side", [0, 90])
+def test_pages_that_are_pictures(side):
+    r = read(photograph(draw(INDIA, INDIA_2), side))
+    assert [(a, b) for a, b, _ in brief(r)] == [
+        ("2026-04-01", "-120.00"), ("2026-04-02", "100000.50"), ("2026-04-03", "-25000.00")]
+    assert "SALARY EXAMPLE LTD" in r["rows"][1]["description"]
+    assert r["pictures"] == [1, 2] and checks(r) == [True, False, False]
+
+
+@recognises
+def test_a_picture_is_marked_where_the_balance_does_not_prove_it():
+    r = read(photograph(draw([(700, {40: "Date", 120: "Description", 300: "Debit", 400: "Credit"}),
+                              (680, {40: "13/04/2026", 120: "TEA HOUSE", -330: "10.00"}),
+                              (660, {40: "14/04/2026", 120: "BOOK SHOP", -330: "12.50"})])))
+    assert [(a, b) for a, b, _ in brief(r)] == [("2026-04-13", "-10.00"), ("2026-04-14", "-12.50")]
+    assert checks(r) == [True, True] and r["verified"] == 0
+
+
+@recognises
+def test_one_picture_among_pages_of_text():
+    scanned, typed = pdfium.PdfDocument(photograph(draw(INDIA))), pdfium.PdfDocument(draw(INDIA_2))
+    scanned.import_pages(typed)
+    out = io.BytesIO()
+    scanned.save(out)
+    r = read(out.getvalue())
+    assert len(r["rows"]) == 3 and r["pictures"] == [1] and r["verified"] == 2
+
+
+def test_two_readings_of_a_number_are_settled_by_the_balance():
+    def seen(day, amount, balance):
+        return [ocr.Seen(t, 90, x, x + 9 * len(t), y, 14) for y, row in (
+            (100, {40: "Date", 200: "Details", 500: "Debit", 650: "Credit", 800: "Balance"}),
+            (140, {40: "13/04/2026", 200: "TEA", 500: "10.00", 800: "90.00"}),
+            (180, {40: day, 200: "BOOKS", 500: amount, 800: balance}),
+            (220, {40: "15/04/2026", 200: "MILK", 500: "5.00", 800: "70.00"})) for x, t in row.items()]
+
+    first, second = seen("14/04/2026", "16.00", "75.00"), seen("19/04/2026", "15.00", "75.00")
+    lines, doubts = pdf._seen_lines(1, 2, 1600, first, second)
+    reader = pdf._settled(lines, doubts, {1}, 2, False, "")
+    assert [str(e.amount) for e in reader.entries] == ["-10.00", "-15.00", "-5.00"]
+    assert [e.verified for e in reader.entries] == [False, True, True]
+    assert [e.check for e in reader.entries] == [[pdf.UNPROVEN], [pdf.UNSURE_DAY], []]
+
+
+def test_a_picture_without_the_recogniser(monkeypatch):
+    monkeypatch.setattr(ocr, "available", lambda: False)
+    assert "isn’t installed" in read(photograph(draw(INDIA)))["unread"]
+
+
 def test_refusals():
-    with pytest.raises(LedgerError, match="pictures"):
-        read(draw([]))
-    with pytest.raises(LedgerError, match="couldn’t find"):
-        read(draw([(700, {40: "A letter about something else entirely, with no entries at all."})]))
+    assert "couldn’t find" in read(draw([]))["unread"]
+    r = read(draw([(700, {40: "Dear Example, your Balance is 41.20. This letter holds no entries at all."})]))
+    assert "couldn’t find" in r["unread"] and "Balance" in r["report"]
+    assert "Example" not in r["report"] and "41.20" not in r["report"] and "99.99" in r["report"]
     with pytest.raises(LedgerError, match="damaged"):
         read(b"%PDF-1.7 broken")
 

@@ -9,11 +9,13 @@ if errorlevel 1 (
   pause
   exit /b 1
 )
-if not exist ".venv\openbloom-ready" (
+fc /b pyproject.toml ".venv\openbloom-ready" >nul 2>&1
+if errorlevel 1 (
   echo Setting up OpenBloom. This takes a minute the first time.
   %PY% -m venv .venv || goto failed
-  ".venv\Scripts\python" -m pip install --quiet --disable-pip-version-check -e . || goto failed
-  type nul > ".venv\openbloom-ready"
+  rem Text recognition isn't made for every system. OpenBloom works without it.
+  ".venv\Scripts\python" -m pip install --quiet --disable-pip-version-check --only-binary tesserocr -e ".[pictures]" 2>nul || ".venv\Scripts\python" -m pip install --quiet --disable-pip-version-check -e . || goto failed
+  copy /y pyproject.toml ".venv\openbloom-ready" >nul
 )
 ".venv\Scripts\python" -m openbloom %*
 exit /b %errorlevel%

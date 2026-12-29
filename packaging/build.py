@@ -24,7 +24,8 @@ def licences() -> str:
         out.append(f"\n{'=' * 78}\n{dist.name} {dist.version}  {info.get('License-Expression') or ''}\n"
                    f"{info.get('Home-page') or ''}\n")
         for file in dist.files or []:
-            if any(word in file.name.lower() for word in ("licen", "copying", "notice")) and file.suffix != ".py":
+            if any(word in file.name.lower() for word in ("licen", "copying", "notice", "copyright")) \
+                    and file.suffix.lower() not in (".py", ".rtf", ".docx"):
                 path = Path(dist.locate_file(file))
                 if path.is_file():
                     out.append(path.read_text(encoding="utf-8", errors="replace"))
@@ -34,6 +35,9 @@ def licences() -> str:
 def main() -> None:
     (ROOT / "build").mkdir(exist_ok=True)
     (ROOT / "build" / "THIRD-PARTY-LICENCES.txt").write_text(licences(), encoding="utf-8")
+    if sys.platform == "linux":
+        subprocess.run(["cc", "-shared", "-fPIC", "-O2", "-s", "-o", str(ROOT / "build" / "no_jbig.so"),
+                        str(ROOT / "packaging" / "no_jbig.c")], check=True)
     shutil.rmtree(DIST, ignore_errors=True)
     subprocess.run([sys.executable, "-m", "PyInstaller", "--noconfirm", "--distpath", str(DIST), "--workpath",
                     str(ROOT / "build"), str(ROOT / "packaging" / "openbloom.spec")], check=True, cwd=ROOT)
