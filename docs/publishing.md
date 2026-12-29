@@ -6,7 +6,6 @@ For whoever owns the repository.
 - [ ] In **Settings > Code security**, turn on **Private vulnerability reporting**. `SECURITY.md` relies on it.
 - [ ] In **Settings > Branches**, protect `main` and require the **Checks** workflow.
 - [ ] Add topics: `personal-finance`, `accounting`, `stock-market`, `local-first`, `python`.
-- [ ] Make the repository public.
 
 ## Releasing
 
