@@ -9,7 +9,14 @@ For whoever owns the repository.
 
 ## Releasing
 
-1. Update `openbloom/__init__.py` and `CHANGELOG.md`.
-2. Push a tag such as `v0.1.0`. The **Release** workflow tests, builds and attaches the package to a GitHub release.
+1. Update `openbloom/__init__.py`, `CHANGELOG.md` and, if needed, `packaging/release-notes.md`.
+2. On the **Actions** tab, choose **Release**, then **Run workflow**. It tests the code, builds the app for each system, opens each one, and makes a draft release.
+3. Look at the `window-*.png` pictures in the draft, try the file for your own system, then delete the pictures and publish. Publishing creates the version tag.
 
-To publish on PyPI as well, add a trusted publisher there and a job that uses `pypa/gh-action-pypi-publish`.
+The Apple-silicon file can arrive later, because GitHub is often short of those machines. If its job gave up, run it again from the **Actions** tab.
+
+To build a download yourself: `pip install ".[window,package]"`, then `python packaging/build.py` and `python packaging/check.py`.
+
+### Signing
+
+The downloads are unsigned, so Windows and macOS warn people the first time. Removing the warnings needs a code-signing certificate for Windows and a paid Apple Developer membership for signing and notarising on macOS.
