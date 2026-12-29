@@ -44,6 +44,12 @@ def _seconds(value: Any) -> int | None:
     return None
 
 
+def _refused(error: Exception) -> bool:
+    """Yahoo limits the session tokens it hands out; without one, company data answers 401."""
+    status = getattr(getattr(error, "response", None), "status_code", None)
+    return status == 401 or "HTTP Error 401" in str(error)
+
+
 class Yahoo(Provider):
     name = "yahoo"
     label = "Yahoo Finance"
@@ -108,6 +114,9 @@ class Yahoo(Provider):
             raise MarketError("not_found", f"Yahoo Finance has nothing for {what}.") from None
         except Exception as error:  # yfinance raises many types when Yahoo changes or is unreachable
             log.warning("Yahoo request for %s failed: %s", what, error)
+            if _refused(error):
+                raise MarketError("rate_limited", "Yahoo Finance refused the request. Wait a few minutes,"
+                                  " then try again.") from error
             raise MarketError("unavailable", "Yahoo Finance could not be reached. Check your internet"
                               " connection, then try again.") from error
 
@@ -201,6 +210,7 @@ class Yahoo(Provider):
             frame = reader(pretty=True, freq="quarterly" if quarterly else "yearly")
             if frame is None or frame.empty:
                 raise MarketError("not_found", f"No financial statements for {symbol}.")
+            frame = frame[::-1]  # Yahoo lists the footnotes first and revenue or total assets last
             return {"periods": [str(c)[:10] for c in frame.columns],
                     "rows": [{"name": str(name), "values": [_num(v) for v in row]}
                              for name, row in zip(frame.index, frame.values)
@@ -208,8 +218,15 @@ class Yahoo(Provider):
         return self._call(symbol, load)
 
     def news(self, symbol: str) -> list[dict[str, Any]]:
+        def load() -> list[dict[str, Any]]:
+            try:
+                return self.yf.Ticker(symbol).get_news(count=20)
+            except Exception as error:  # the headlines page fails apart from the rest; search has some too
+                log.info("Yahoo headlines for %s failed, using search: %s", symbol, error)
+                return self.yf.Search(symbol, max_results=1, news_count=20).news
+
         out = []
-        for item in self._call(symbol, lambda: self.yf.Ticker(symbol).get_news(count=20)) or []:
+        for item in self._call(symbol, load) or []:
             c = item.get("content") or item
             link = (c.get("clickThroughUrl") or c.get("canonicalUrl") or {}).get("url") or c.get("link")
             if c.get("title") and str(link or "").startswith("https://"):
@@ -239,7 +256,9 @@ class Yahoo(Provider):
             ticker = self.yf.Ticker(symbol)
             expiries = list(ticker.options or [])
             if not expiries:
-                raise MarketError("not_found", f"No listed options for {symbol}.")
+                # the library reports a refused request the same way as an empty list
+                raise MarketError("not_found", f"Yahoo Finance sent no options for {symbol}. It may have none,"
+                                  " or Yahoo may be limiting requests.")
             chosen = expiry if expiry in expiries else expiries[0]
             chain = ticker.option_chain(chosen)
 

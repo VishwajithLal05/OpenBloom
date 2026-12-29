@@ -1,5 +1,5 @@
 // Charts drawn on this computer. Each has a keyboard or table route to the same numbers.
-import { html, useState, useRef, useEffect, useLayoutEffect, money, monthName, percent, day } from "/js/lib.js";
+import { html, useState, useRef, useEffect, useLayoutEffect, money, monthName, percent, day, priceDigits } from "/js/lib.js";
 import * as LWC from "/vendor/lightweight-charts.js";
 
 const point = (angle, r, c = 250) => [c + Math.sin(angle) * r, c - Math.cos(angle) * r];
@@ -180,7 +180,7 @@ const pairs = (bars, values) => bars.map((b, i) => values[i] == null ? { time: b
 export function PriceChart({ data, style, studies, onHover }) {
   const box = useChart((chart, v) => {
     const { bars, indicators: n } = data;
-    const digits = bars.at(-1).close < 10 ? 4 : 2;
+    const digits = priceDigits(bars.at(-1).close);
     const priceFormat = { type: "price", precision: digits, minMove: 10 ** -digits };
     const quiet = { priceLineVisible: false, lastValueVisible: false, crosshairMarkerVisible: false, lineWidth: 1.5, priceFormat };
     const line = (values, color, extra = {}, pane = 0) => chart.addSeries(LWC.LineSeries, { ...quiet, color, ...extra }, pane).setData(pairs(bars, values));
