@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.1.0, unreleased
+## 0.1.0, 2026-12-29
 
 First version.
 
@@ -8,4 +8,5 @@ First version.
 - Import from CSV, OFX, QFX, QIF and GnuCash; export to CSV and JSON
 - Terminal: 23 functions in up to four linked panels, a trend reading, watchlist and alerts
 - Automatic backups and restore
+- Ready-to-run downloads for Windows, macOS and Linux
 - A demo with an invented household and market
