@@ -402,7 +402,7 @@ def _settled(lines: list[Line], doubts: list[Doubt], pictures: set[int], *option
 
 def report(lines: list[Line], pages: list[Page]) -> str:
     """How the PDF is built, with its contents masked, for someone fixing the reader."""
-    out = [f"OpenBloom {__version__}, PDF report. Letters are shown as x, digits as 9."]
+    out = [f"Berg {__version__}, PDF report. Letters are shown as x, digits as 9."]
     for number, p in enumerate(pages[:6], 1):
         out.append(f"Page {number}: {p.width:.0f}x{p.height:.0f} turned {p.turned}, letters {p.letters},"
                    f" unknown {p.unknown}, pictures {p.pictures} (largest {p.covered:.0%}), shapes {p.shapes},"
@@ -1172,17 +1172,17 @@ def _period_end(lines: list[Line], order: str) -> date | None:
 
 def _why(pages: list[Page], recognised: bool) -> str:
     if recognised:
-        return ("OpenBloom couldn’t find a list of entries in this PDF, and looking at its pages as pictures didn’t"
+        return ("Berg couldn’t find a list of entries in this PDF, and looking at its pages as pictures didn’t"
                 " help. If your bank offers another kind of statement, use that instead.")
     letters, unknown = sum(p.letters for p in pages), sum(p.unknown for p in pages)
     if any(p.pictures or p.shapes for p in pages) \
             and (letters < 40 or (letters < 600 * len(pages) and max(p.covered for p in pages) > 0.3)):
-        return ("The entries in this PDF seem to be a picture, not text. OpenBloom can recognise text in pictures, but"
+        return ("The entries in this PDF seem to be a picture, not text. Berg can recognise text in pictures, but"
                 " that part isn’t installed or doesn’t run on this system. The guide to importing says what it needs.")
     if unknown > 0.2 * letters:
-        return ("This PDF doesn’t say which letters it shows, so OpenBloom can’t read it. If your bank offers another"
+        return ("This PDF doesn’t say which letters it shows, so Berg can’t read it. If your bank offers another"
                 " kind of statement, use that instead.")
-    return ("OpenBloom couldn’t find a list of entries in this PDF. If your bank also offers CSV, OFX, QFX or QIF, use"
+    return ("Berg couldn’t find a list of entries in this PDF. If your bank also offers CSV, OFX, QFX or QIF, use"
             " that instead.")
 
 

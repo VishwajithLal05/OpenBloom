@@ -5,15 +5,15 @@ Thank you for helping. Small fixes can go straight to a pull request. For anythi
 ## Set up
 
 ```sh
-git clone https://github.com/VishwajithLal05/OpenBloom.git
-cd OpenBloom
+git clone https://github.com/VishwajithLal05/OpenBloom.git Berg
+cd Berg
 python -m venv .venv
 . .venv/bin/activate          # Windows: .venv\Scripts\activate
 pip install -e ".[dev]"
-OPENBLOOM_HOME=/tmp/bloom openbloom --demo
+BERG_HOME=/tmp/berg berg --demo
 ```
 
-Setting `OPENBLOOM_HOME` keeps your own book out of your experiments.
+Setting `BERG_HOME` keeps your own book out of your experiments.
 
 ## Check your change
 

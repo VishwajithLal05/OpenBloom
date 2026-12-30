@@ -408,7 +408,7 @@ def import_gnucash(ledger: Ledger, raw: bytes) -> dict[str, Any]:
     """Load a whole GnuCash book into a book that has no transactions yet."""
     conn = ledger.conn
     if conn.execute("SELECT 1 FROM transactions LIMIT 1").fetchone():
-        raise LedgerError("A GnuCash book can only be brought into an empty OpenBloom book.")
+        raise LedgerError("A GnuCash book can only be brought into an empty Berg book.")
     if raw[:2] == b"\x1f\x8b":
         try:
             raw = _gunzip(raw)

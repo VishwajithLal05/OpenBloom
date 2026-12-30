@@ -2,7 +2,7 @@
 
 import pytest
 
-from openbloom.market.service import Market
+from berg.market.service import Market
 
 pytestmark = pytest.mark.live
 

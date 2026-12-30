@@ -32,7 +32,7 @@ def status(request: Request, state: StateDep, conn: Conn, ledger: LedgerDep) -> 
 @router.post("/quit")
 def quit_app(request: Request) -> Json:
     if request.app.state.quit is None:
-        raise HTTPException(409, "Close the window to quit OpenBloom.")
+        raise HTTPException(409, "Close the window to quit Berg.")
     request.app.state.quit()
     return {"ok": True}
 
@@ -80,18 +80,18 @@ def demo(body: Demo, state: StateDep) -> Json:
 @router.get("/export/transactions.csv")
 def export_csv(ledger: LedgerDep) -> Response:
     return Response("\ufeff" + exporters.to_csv(ledger), media_type="text/csv; charset=utf-8", headers={
-        "Content-Disposition": f'attachment; filename="openbloom-{today()}.csv"'})
+        "Content-Disposition": f'attachment; filename="berg-{today()}.csv"'})
 
 
 @router.get("/export/book.json")
 def export_json(conn: Conn) -> JSONResponse:
     return JSONResponse(exporters.to_json(conn), headers={
-        "Content-Disposition": f'attachment; filename="openbloom-{today()}.json"'})
+        "Content-Disposition": f'attachment; filename="berg-{today()}.json"'})
 
 
 @router.get("/backups")
 def backups() -> Json:
-    files = sorted(config.backup_dir().glob("openbloom-*.db"), reverse=True)
+    files = sorted(config.backup_dir().glob("berg-*.db"), reverse=True)
     return {"folder": str(config.backup_dir()),
             "files": [{"name": f.name, "size": f.stat().st_size, "time": int(f.stat().st_mtime)} for f in files]}
 
@@ -111,7 +111,7 @@ class Restore(BaseModel):
 def restore(body: Restore, state: StateDep) -> Json:
     if state.demo:
         raise HTTPException(409, "Leave the demo before restoring a backup.")
-    if not re.fullmatch(r"openbloom-[\d-]+\.db", body.name):
+    if not re.fullmatch(r"berg-[\d-]+\.db", body.name):
         raise HTTPException(400, "That is not a backup.")
     path = config.backup_dir() / body.name
     if not path.is_file():

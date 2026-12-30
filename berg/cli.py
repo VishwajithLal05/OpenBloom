@@ -1,4 +1,4 @@
-"""The `openbloom` command."""
+"""The `berg` command."""
 
 from __future__ import annotations
 
@@ -51,7 +51,7 @@ def _already_running(port: int) -> bool:
 
 
 def _window() -> Any | None:
-    """The library that draws OpenBloom's own window, if this computer can show the app in it."""
+    """The library that draws Berg's own window, if this computer can show the app in it."""
     try:
         import webview
 
@@ -67,15 +67,15 @@ def _window() -> Any | None:
 
 
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(prog="openbloom", description="Your money and the markets, on your own computer.")
+    parser = argparse.ArgumentParser(prog="berg", description="Your money and the markets, on your own computer.")
     parser.add_argument("--port", type=int, default=8642, help="first port to try (default 8642)")
     parser.add_argument("--no-browser", action="store_true", help="start without opening the browser")
     parser.add_argument("--window", action="store_true",
-                        help="open in its own window (needs: pip install 'openbloom[window]')")
+                        help="open in its own window (needs: pip install pywebview)")
     parser.add_argument("--demo", action="store_true", help="start with the invented demo household")
-    parser.add_argument("--version", action="version", version=f"OpenBloom {__version__}")
+    parser.add_argument("--version", action="version", version=f"Berg {__version__}")
     if sys.stdout is None or sys.stderr is None:  # a Windows app without a console
-        sys.stdout = sys.stderr = open(config.data_dir() / "openbloom.log", "w", encoding="utf-8",  # noqa: SIM115
+        sys.stdout = sys.stderr = open(config.data_dir() / "berg.log", "w", encoding="utf-8",  # noqa: SIM115
                                        buffering=1)
     args = parser.parse_args(argv)
 
@@ -83,7 +83,7 @@ def main(argv: list[str] | None = None) -> int:
     if args.window or (PACKAGED and not args.no_browser and sys.platform in ("win32", "darwin")):
         webview = _window()
         if args.window and not webview:
-            raise SystemExit("The window needs one more package: pip install 'openbloom[window]'")
+            raise SystemExit("The window needs one more package: pip install pywebview")
     if not webview and not args.no_browser and not args.demo and _already_running(args.port):
         webbrowser.open(f"http://127.0.0.1:{args.port}")
         return 0
@@ -101,21 +101,21 @@ def main(argv: list[str] | None = None) -> int:
         finally:
             conn.close()
     if args.demo:
-        app.state.bloom.set_demo(True)
+        app.state.berg.set_demo(True)
 
     port = _free_port(args.port)
     url = f"http://127.0.0.1:{port}"
     server = uvicorn.Server(uvicorn.Config(app, host="127.0.0.1", port=port, log_level="warning"))
-    print(f"OpenBloom is running at {url}\nYour book is in {config.data_dir()}\nPress Ctrl+C to stop.")
+    print(f"Berg is running at {url}\nYour book is in {config.data_dir()}\nPress Ctrl+C to stop.")
 
     if webview:
         thread = threading.Thread(target=server.run, daemon=True)
         thread.start()
         if not _wait(url):
-            raise SystemExit("OpenBloom did not start.")
+            raise SystemExit("Berg did not start.")
         webview.settings["ALLOW_DOWNLOADS"] = True
         # filling the screen keeps every button in view on small laptops
-        webview.create_window("OpenBloom", url, width=1440, height=900, min_size=(800, 560), maximized=True)
+        webview.create_window("Berg", url, width=1440, height=900, min_size=(800, 560), maximized=True)
         # keeps the panel layout between runs
         webview.start(private_mode=False, storage_path=str(config.data_dir() / "window"))
         server.should_exit = True

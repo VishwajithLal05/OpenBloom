@@ -48,5 +48,5 @@ def to_csv(ledger: Ledger) -> str:
 
 
 def to_json(conn: sqlite3.Connection) -> dict[str, Any]:
-    return {"format": "openbloom", "version": conn.execute("PRAGMA user_version").fetchone()[0],
+    return {"format": "berg", "version": conn.execute("PRAGMA user_version").fetchone()[0],
             "tables": {t: [dict(r) for r in conn.execute(f"SELECT * FROM {t}")] for t in TABLES}}

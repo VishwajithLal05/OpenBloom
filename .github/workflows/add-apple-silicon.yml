@@ -13,12 +13,12 @@ jobs:
     steps:
       - name: Put the newest tested app in the latest release
         run: |
-          file=OpenBloom-Mac-Apple-Silicon.zip
+          file=Berg-Mac-Apple-Silicon.zip
           tag=$(gh release view --json tagName --jq .tagName)
           run=$(gh api "repos/$GH_REPO/actions/artifacts?name=macOS-ARM64&per_page=100" \
             --jq '[.artifacts[] | select(.expired == false and .workflow_run.head_branch == "main")] | max_by(.created_at) | .workflow_run.id')
           gh run download "$run" --name macOS-ARM64
-          unzip -p "$file" OpenBloom.app/Contents/Info.plist > Info.plist
+          unzip -p "$file" Berg.app/Contents/Info.plist > Info.plist
           version=$(python3 -c 'import plistlib; print(plistlib.load(open("Info.plist", "rb"))["CFBundleShortVersionString"])')
           test "v$version" = "$tag" || { echo "The app is version $version but the release is $tag."; exit 1; }
           gh release upload "$tag" "$file" --clobber

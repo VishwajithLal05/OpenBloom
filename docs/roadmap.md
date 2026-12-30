@@ -20,4 +20,4 @@ Plans, not promises. Open an issue to argue for something.
 
 ## Not planned
 
-Placing trades, advice, connecting to bank logins, and anything that needs an OpenBloom server.
+Placing trades, advice, connecting to bank logins, and anything that needs a Berg server.

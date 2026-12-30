@@ -2,10 +2,10 @@ from datetime import date
 
 import pytest
 
-from openbloom import db
-from openbloom.ledger import exporters
-from openbloom.ledger.money import LedgerError, exact, to_units
-from openbloom.ledger.reports import Reports, shift_month
+from berg import db
+from berg.ledger import exporters
+from berg.ledger.money import LedgerError, exact, to_units
+from berg.ledger.reports import Reports, shift_month
 
 from .conftest import TODAY
 

@@ -75,7 +75,7 @@ class State:
                     finally:
                         conn.close()
                 except sqlite3.DatabaseError:
-                    raise ValueError("That file is not an OpenBloom backup.") from None
+                    raise ValueError("That file is not a Berg backup.") from None
                 finally:
                     check.close()
             finally:
@@ -83,7 +83,7 @@ class State:
 
 
 def get_state(request: Request) -> State:
-    return request.app.state.bloom
+    return request.app.state.berg
 
 
 def get_conn(state: Annotated[State, Depends(get_state)]) -> Iterator[sqlite3.Connection]:

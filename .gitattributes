@@ -4,4 +4,4 @@
 *.bat text eol=crlf
 *.woff2 binary
 *.png binary
-openbloom/web/vendor/* linguist-vendored
+berg/web/vendor/* linguist-vendored

@@ -1,6 +1,6 @@
 # Security
 
-OpenBloom holds people's finances, so reports are taken seriously.
+Berg holds people's finances, so reports are taken seriously.
 
 **Report privately.** Use [Report a vulnerability](https://github.com/VishwajithLal05/OpenBloom/security/advisories/new). Please don't open a public issue. Leave out real financial data.
 
@@ -15,4 +15,4 @@ Fixes go into the latest version. There is no bounty.
 
 ## Known limits
 
-The book is not encrypted, and programs or people with access to your user account can read it. While OpenBloom is running, other users of the same computer can reach it. See [Privacy](docs/privacy.md).
+The book is not encrypted, and programs or people with access to your user account can read it. While Berg is running, other users of the same computer can reach it. See [Privacy](docs/privacy.md).

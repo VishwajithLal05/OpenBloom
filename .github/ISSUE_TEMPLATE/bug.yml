@@ -1,5 +1,5 @@
 name: Something is wrong
-description: OpenBloom did something it shouldn't
+description: Berg did something it shouldn't
 labels: [bug]
 body:
   - type: markdown
@@ -15,7 +15,7 @@ body:
     validations: { required: true }
   - type: input
     id: version
-    attributes: { label: OpenBloom version, description: Shown at the bottom of Settings }
+    attributes: { label: Berg version, description: Shown at the bottom of Settings }
     validations: { required: true }
   - type: dropdown
     id: system

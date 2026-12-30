@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.3, 2026-12-30
+
+- OpenBloom is now called Berg. The first start copies your book and backups from the OpenBloom folder and leaves the originals alone
+- The setting `OPENBLOOM_HOME` is now `BERG_HOME`; the old one still works
+
 ## 0.1.2, 2026-12-29
 
 - PDF statements made of pictures, such as scans: the text is recognised on your computer, and what the balance can't prove is marked

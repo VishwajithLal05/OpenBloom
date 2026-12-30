@@ -186,7 +186,7 @@ class Ledger:
         return parent
 
     def special(self, kind: str, name: str, currency: str) -> int:
-        """An account OpenBloom needs for itself, created the first time it is used."""
+        """An account Berg needs for itself, created the first time it is used."""
         row = self.conn.execute(
             "SELECT a.id FROM accounts a JOIN commodities c ON c.id = a.commodity_id "
             "WHERE a.type = ? AND a.placeholder = 0 AND c.symbol = ? AND a.name IN (?, ?) LIMIT 1",

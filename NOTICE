@@ -1,9 +1,9 @@
-OpenBloom
-Copyright (c) 2026 Vishwajith Lal and the OpenBloom contributors
+Berg
+Copyright (c) 2026 Vishwajith Lal and the Berg contributors
 
 This product includes TradingView Lightweight Charts(TM)
 Copyright (c) 2025 TradingView, Inc. https://www.tradingview.com/
 
 Other bundled components and their licences are listed in
-docs/third-party.md. Their licence texts are in openbloom/web/fonts and
-openbloom/web/vendor/LICENSES.txt.
+docs/third-party.md. Their licence texts are in berg/web/fonts and
+berg/web/vendor/LICENSES.txt.

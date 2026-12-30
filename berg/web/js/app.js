@@ -20,12 +20,12 @@ function App() {
   const s = status.data;
   const terminal = route[0] === "terminal";
   useEffect(() => { document.documentElement.classList.toggle("blue-orange", s?.gain_colors === "blue-orange"); }, [s?.gain_colors]);
-  useEffect(() => { if (route[0] && !["terminal", "settings"].includes(route[0])) sessionStorage.setItem("openbloom.money", location.hash); if (!terminal) scrollTo(0, 0); }, [route.join("/")]);
+  useEffect(() => { if (route[0] && !["terminal", "settings"].includes(route[0])) sessionStorage.setItem("berg.money", location.hash); if (!terminal) scrollTo(0, 0); }, [route.join("/")]);
   if (failure) return html`<div class="shell"><div class="nothing" style="padding:15vh 24px;margin:auto"><h1>This page stopped working</h1><p>Your book is safe. Reload to carry on, and please report this: ${String(failure.message ?? failure)}</p><button class="button main" onClick=${() => location.reload()}>Reload</button></div></div>`;
   if (!s) return html`<div class="shell"><p class="starting">${status.error?.message ?? "Opening your book…"}</p></div>`;
   if (!s.ready) return html`<${Welcome} status=${s} /><${Toasts} />`;
   const settings = route[0] === "settings";
-  const back = () => { location.hash = sessionStorage.getItem("openbloom.money") ?? "#/overview"; };
+  const back = () => { location.hash = sessionStorage.getItem("berg.money") ?? "#/overview"; };
   const switcher = html`<div class="segments" role="group" aria-label="View"><button aria-pressed=${!terminal} onClick=${back}>Money</button><button aria-pressed=${terminal} onClick=${() => { location.hash = "#/terminal"; }}>Terminal</button></div>`;
   const end = html`<button class="button" onClick=${() => { location.hash = "#/settings"; }}>Settings</button>`;
   const add = (options = {}) => setEntry(options);
@@ -66,20 +66,20 @@ function Settings({ status, back }) {
   const save = useAction(async (change) => { await api("/settings", change); changed(); toast("Saved"); });
   const copy = useAction(async () => { await api("/backups", {}); backups.reload(); toast("Backup made"); });
   const [sure, setSure] = useState(null);
-  const quit = useAction(async () => { await api("/quit", {}); render(html`<p class="starting">OpenBloom has stopped. You can close this tab.</p>`, document.getElementById("app")); });
+  const quit = useAction(async () => { await api("/quit", {}); render(html`<p class="starting">Berg has stopped. You can close this tab.</p>`, document.getElementById("app")); });
   const restore = useAction(async (action) => { await action(); setSure(null); changed(); toast("Backup restored"); });
   const upload = (f) => () => { const form = new FormData(); form.append("file", f); return api("/backups/upload", form); };
   return html`<main class="money" style="grid-template-columns:minmax(0,760px);justify-content:center"><div class="page"><div class="page-head"><h1>Settings</h1><button class="button push" onClick=${back}>Done</button></div>
     <section class="sheet stack"><h2>Market data</h2>${status.demo ? html`<p>The demo uses its own invented market.</p>` : html`<label class="check"><input type="checkbox" checked=${status.market.source === "yahoo"} onChange=${(e) => save.run({ market_source: e.target.checked ? "yahoo" : "off" })} /><span><b>Get prices from Yahoo Finance</b><br /><span class="soft"><${YahooNotice} /></span></span></label>`}<${Problem} error=${save.error} /></section>
     <section class="sheet stack"><h2>Colours for gains and losses</h2>${[["green-red", "Green and red"], ["blue-orange", "Blue and orange, easier to tell apart with colour blindness"]].map(([v, l]) => html`<label class="check"><input type="radio" name="colors" checked=${status.gain_colors === v} onChange=${() => save.run({ gain_colors: v })} /><span>${l}</span></label>`)}</section>
     ${!status.demo && html`<section class="sheet stack"><div class="row"><h2>Backups</h2><button class="button push" disabled=${copy.busy} onClick=${() => copy.run()}>Back up now</button></div>
-      <p class="soft">OpenBloom also makes one each time it starts and before every import, and keeps the latest 20. They are stored in ${backups.data?.folder}. Copy one to a USB stick now and then, because backups on the same computer won’t survive its loss.</p>
+      <p class="soft">Berg also makes one each time it starts and before every import, and keeps the latest 20. They are stored in ${backups.data?.folder}. Copy one to a USB stick now and then, because backups on the same computer won’t survive its loss.</p>
       ${backups.data?.files.length > 0 && html`<div style="max-height:260px;overflow:auto"><table><tbody>${backups.data.files.map((f) => html`<tr><td>${clock(f.time)}</td><td class="num soft">${Math.ceil(f.size / 1024)} KB</td><td class="num"><button class="button tiny" onClick=${() => setSure({ label: clock(f.time), action: () => api("/backups/restore", { name: f.name }) })}>Restore</button></td></tr>`)}</tbody></table></div>`}
       <${Field} label="Restore from a file"><input type="file" accept=".db" onChange=${(e) => e.target.files[0] && setSure({ label: e.target.files[0].name, action: upload(e.target.files[0]) })} /><//></section>`}
     <section class="sheet stack"><h2>Take your data out</h2><p class="soft">Your records belong to you, in formats other programs can read.</p><div class="row wrap"><a class="button" style="text-decoration:none" href="/api/export/transactions.csv" download>Entries as CSV</a><a class="button" style="text-decoration:none" href="/api/export/book.json" download>Whole book as JSON</a></div></section>
-    <section class="sheet stack"><h2>About</h2><p>OpenBloom ${status.version}, free software under the MIT licence. Your book is stored in ${status.folder}. The file is not encrypted, so protect your computer with a password.</p>
-      ${status.can_quit && html`<div class="row"><button class="button" disabled=${quit.busy} onClick=${() => quit.run()}>Quit OpenBloom</button><span class="soft">Closing the browser tab leaves it running.</span></div><${Problem} error=${quit.error} />`}
-      <p class="soft">OpenBloom explains and records; it does not give financial advice. It is not connected with Bloomberg, Yahoo, OpenBB or GnuCash. Price charts use TradingView Lightweight Charts™, © TradingView, Inc. <a href="https://www.tradingview.com/" target="_blank" rel="noopener noreferrer">tradingview.com</a></p></section></div>
+    <section class="sheet stack"><h2>About</h2><p>Berg ${status.version}, free software under the MIT licence. Your book is stored in ${status.folder}. The file is not encrypted, so protect your computer with a password.</p>
+      ${status.can_quit && html`<div class="row"><button class="button" disabled=${quit.busy} onClick=${() => quit.run()}>Quit Berg</button><span class="soft">Closing the browser tab leaves it running.</span></div><${Problem} error=${quit.error} />`}
+      <p class="soft">Berg explains and records; it does not give financial advice. It is not connected with Bloomberg, Yahoo, OpenBB or GnuCash. Price charts use TradingView Lightweight Charts™, © TradingView, Inc. <a href="https://www.tradingview.com/" target="_blank" rel="noopener noreferrer">tradingview.com</a></p></section></div>
     ${sure && html`<${Dialog} title="Restore this backup?" onClose=${() => setSure(null)}><p>Everything in your book will go back to ${sure.label}. A backup of how it is now will be made first.</p><${Problem} error=${restore.error} /><div class="row"><button class="button main" disabled=${restore.busy} onClick=${() => restore.run(sure.action)}>Restore</button><button class="button" onClick=${() => setSure(null)}>Cancel</button></div><//>`}</main>`;
 }
 

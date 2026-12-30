@@ -890,7 +890,7 @@ wheels = [
 ]
 
 [[package]]
-name = "openbloom"
+name = "berg-finance"
 source = { editable = "." }
 dependencies = [
     { name = "fastapi" },

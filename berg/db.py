@@ -116,7 +116,7 @@ def migrate(conn: sqlite3.Connection) -> None:
     version = conn.execute("PRAGMA user_version").fetchone()[0]
     if version > len(MIGRATIONS):
         raise RuntimeError(
-            "This book was last opened by a newer version of OpenBloom. Update OpenBloom to open it."
+            "This book was last opened by a newer version of Berg. Update Berg to open it."
         )
     for number, script in enumerate(MIGRATIONS[version:], start=version + 1):
         conn.executescript(f"BEGIN; {script}; PRAGMA user_version = {number}; COMMIT;")
@@ -152,12 +152,12 @@ def set_setting(conn: sqlite3.Connection, key: str, value: str) -> None:
 
 def backup(conn: sqlite3.Connection, folder: Path, keep: int = 20) -> Path:
     """Copy the live book to a timestamped file, keeping the newest `keep` copies."""
-    target = folder / f"openbloom-{datetime.now():%Y%m%d-%H%M%S-%f}.db"
+    target = folder / f"berg-{datetime.now():%Y%m%d-%H%M%S-%f}.db"
     copy = connect(target)
     try:
         conn.backup(copy)
     finally:
         copy.close()
-    for old in sorted(folder.glob("openbloom-*.db"))[:-keep]:
+    for old in sorted(folder.glob("berg-*.db"))[:-keep]:
         old.unlink()
     return target

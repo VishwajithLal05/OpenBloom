@@ -31,7 +31,7 @@ export function parse(text, current) {
   return { fn, symbols };
 }
 
-const load = (source) => { try { return JSON.parse(localStorage.getItem(`openbloom.terminal.${source}`)); } catch { return null; } };
+const load = (source) => { try { return JSON.parse(localStorage.getItem(`berg.terminal.${source}`)); } catch { return null; } };
 
 export function Terminal({ status, switcher, end }) {
   const { market } = status;
@@ -39,11 +39,11 @@ export function Terminal({ status, switcher, end }) {
   return html`<${Desk} key=${market.source} status=${status} switcher=${switcher} end=${end} />`;
 }
 
-export const Brand = () => html`<a class="brand" href="#/overview" style="color:inherit;text-decoration:none"><img src="/icon.svg" alt="" /><span>OpenBloom</span></a>`;
+export const Brand = () => html`<a class="brand" href="#/overview" style="color:inherit;text-decoration:none"><img src="/icon.svg" alt="" /><span>Berg</span></a>`;
 
 export function MarketOff() {
   const on = useAction(async () => { await api("/settings", { market_source: "yahoo" }); changed(); });
-  return html`<div class="nothing" style="padding:9vh 24px;margin:0 auto"><h1>Turn on market data</h1><p>The Terminal needs prices from the internet. This is the only thing OpenBloom ever fetches, and it stays off until you choose otherwise.</p>
+  return html`<div class="nothing" style="padding:9vh 24px;margin:0 auto"><h1>Turn on market data</h1><p>The Terminal needs prices from the internet. This is the only thing Berg ever fetches, and it stays off until you choose otherwise.</p>
     <p class="soft"><${YahooNotice} /></p>${on.error && html`<p class="problem">${on.error.message}</p>`}
     <div class="row wrap"><button class="button main" disabled=${on.busy} onClick=${() => on.run()}>Turn on Yahoo Finance</button><button class="button" onClick=${async () => { await api("/demo", { on: true }); changed(); }}>Look at the demo market instead</button></div></div>`;
 }
@@ -59,7 +59,7 @@ function Desk({ status, switcher, end }) {
     return { panels, count: [1, 2, 4].includes(saved?.count) ? saved.count : 4, active: 0 };
   });
   const input = useRef();
-  useEffect(() => { try { localStorage.setItem(`openbloom.terminal.${market.source}`, JSON.stringify({ count: desk.count, panels: desk.panels.map(({ back, ...p }) => p) })); } catch { /* storage is optional */ } }, [desk]);
+  useEffect(() => { try { localStorage.setItem(`berg.terminal.${market.source}`, JSON.stringify({ count: desk.count, panels: desk.panels.map(({ back, ...p }) => p) })); } catch { /* storage is optional */ } }, [desk]);
   useEffect(() => {
     const key = (e) => {
       const typing = /INPUT|SELECT|TEXTAREA/.test(document.activeElement?.tagName);
@@ -231,7 +231,7 @@ const VIEWS = {
       return html`<div class="stack" style="gap:14px;max-width:640px">${t.mean != null && html`<div><p class="quote"><b>${price(t.mean)}</b><span>average target${t.current ? html`, <span class=${tone(t.mean - t.current)}>${percent((t.mean / t.current - 1) * 100, 1)}</span> from ${price(t.current)}` : ""}</span></p>
           ${t.low != null && html`<div class="row small" style="margin-top:8px"><span>${price(t.low)}</span><div style="flex:1"><${Range} low=${t.low} high=${t.high} value=${t.current} /></div><span>${price(t.high)}</span></div><p class="small soft">Lowest to highest target. The mark is today’s price.</p>`}</div>`}
         ${total > 0 && html`<table><tbody>${names.map(([k, l, c, o]) => html`<tr><td style="width:90px">${l}</td><td><div style="height:12px;border-radius:0 4px 4px 0;width:${now[k] / total * 100}%;background:${c};opacity:${o};min-width:${now[k] ? 3 : 0}px"></div></td><td class="num">${now[k]}</td></tr>`)}</tbody></table>`}
-        <p class="small soft">These are opinions of outside analysts, not OpenBloom’s.</p></div>`; }}<//>`;
+        <p class="small soft">These are opinions of outside analysts, not Berg’s.</p></div>`; }}<//>`;
   },
 
   OMON({ symbol }) {
@@ -309,7 +309,7 @@ const VIEWS = {
         <input required aria-label="Price" type="number" min="0" step="any" style="width:110px;min-height:34px" value=${form.level} onInput=${(e) => setForm({ ...form, level: e.target.value })} /><button class="button tiny" style="min-height:34px">Add alert</button></form>
       ${add.error && html`<p class="down">${add.error.message}</p>`}
       <${Get} path="/market/alerts" every=${60000}>${({ rows, problem }) => html`${problem && html`<p class="down">Alerts could not be checked. ${problem}</p>`}${rows.length ? html`<table><tbody>${rows.map((a) => html`<tr><td><b>${a.symbol}</b> ${a.direction === "above" ? "rises to" : "falls to"} ${price(a.level)}</td><td>${a.triggered_at ? html`<span class="up">Reached ${clock(Date.parse(a.triggered_at) / 1000)} at ${price(a.trigger_price)}</span>` : html`<span class="soft">now ${price(a.price)}</span>`}</td>
-        <td class="num"><button class="icon" aria-label="Remove alert" onClick=${async () => { await api(`/market/alerts/${a.id}`, null, "DELETE"); changed(); }}>✕</button></td></tr>`)}</tbody></table>` : html`<p class="nothing">No alerts set.</p>`}<p class="small soft" style="margin-top:8px">Alerts are checked every minute while OpenBloom is open.</p>`}<//>`;
+        <td class="num"><button class="icon" aria-label="Remove alert" onClick=${async () => { await api(`/market/alerts/${a.id}`, null, "DELETE"); changed(); }}>✕</button></td></tr>`)}</tbody></table>` : html`<p class="nothing">No alerts set.</p>`}<p class="small soft" style="margin-top:8px">Alerts are checked every minute while Berg is open.</p>`}<//>`;
   },
 
   PORT({ open }) {
@@ -339,7 +339,7 @@ function Board({ name, open }) {
     return html`<table><thead><tr><th>Name</th><th class="num">Price</th><th class="num">Today</th><th style="min-width:70px">Year range</th></tr></thead><tbody>${groups.map((g) => html`${groups.length > 1 && html`<tr class="group"><td colspan="4">${g}</td></tr>`}${rows.filter((r) => r.group === g).map((r) => html`<tr class="pick" onClick=${() => open("GP", [r.symbol])}><td>${r.name}</td><td class="num">${price(r.price)}</td><td class="num"><${Change} pct=${r.change_pct} /></td><td>${r.year_low != null && html`<${Range} low=${r.year_low} high=${r.year_high} value=${r.price} />`}</td></tr>`)}`)}</tbody></table>`; }}<//>`;
 }
 
-/** Checks alerts while any part of OpenBloom is open. */
+/** Checks alerts while any part of Berg is open. */
 export function AlertWatch() {
   const { data } = useApi("/market/alerts", { every: 60000 });
   useEffect(() => { data?.fired.forEach((id) => { const a = data.rows.find((r) => r.id === id); if (a) toast(`${a.symbol} has reached ${price(a.trigger_price)}`); }); }, [data]);

@@ -2,7 +2,7 @@
 
 ## First run
 
-Choose the currency you use most. OpenBloom creates a starter set of accounts that you can rename, add to or hide. Then copy in today's balances from your bank app.
+Choose the currency you use most. Berg creates a starter set of accounts that you can rename, add to or hide. Then copy in today's balances from your bank app.
 
 Your main currency can't be changed later in version 0.1, so choose it with care. You can still add accounts in other currencies.
 
@@ -18,7 +18,7 @@ Press **Add**, then pick **Spent**, **Received** or **Moved**.
 
 ## Why every entry has two sides
 
-Money always comes from somewhere and goes somewhere. OpenBloom records both, which is called double entry. It means the totals can be checked: if the two sides of an entry differ, it can't be saved.
+Money always comes from somewhere and goes somewhere. Berg records both, which is called double entry. It means the totals can be checked: if the two sides of an entry differ, it can't be saved.
 
 ## Accounts
 
@@ -46,17 +46,23 @@ A goal watches the balance of one account and works out how much to add each mon
 
 ## Backups
 
-OpenBloom makes a backup each time it starts and before every import, and keeps the latest 20. **Settings** shows the folder and can restore any of them. Copy one somewhere else from time to time.
+Berg makes a backup each time it starts and before every import, and keeps the latest 20. **Settings** shows the folder and can restore any of them. Copy one somewhere else from time to time.
 
 ## Where the book is kept
 
 | System | Folder |
 | --- | --- |
-| Windows | `%APPDATA%\OpenBloom` |
-| macOS | `~/Library/Application Support/OpenBloom` |
-| Linux | `~/.local/share/openbloom` |
+| Windows | `%APPDATA%\Berg` |
+| macOS | `~/Library/Application Support/Berg` |
+| Linux | `~/.local/share/berg` |
 
-To keep it elsewhere, set the environment variable `OPENBLOOM_HOME` to a folder. Avoid folders that sync while OpenBloom is running, because a half-synced file can be damaged.
+To keep it elsewhere, set the environment variable `BERG_HOME` to a folder. Avoid folders that sync while Berg is running, because a half-synced file can be damaged.
+
+## Coming from OpenBloom
+
+Berg was called OpenBloom up to version 0.1.2. Quit OpenBloom before you open Berg for the first time. Berg then copies your book and its backups into its own folder. An `OPENBLOOM_HOME` variable still works.
+
+The old folder is left as it was, as a spare copy. Entries you add in OpenBloom after that don't reach Berg, so use only Berg from then on. Once everything looks right, you can delete the old app and the old folder: `%APPDATA%\OpenBloom` on Windows, `~/Library/Application Support/OpenBloom` on macOS, `~/.local/share/openbloom` on Linux. If you set `OPENBLOOM_HOME`, both apps share that folder, so delete only `openbloom.db` and the backups that start with `openbloom-`.
 
 ## Leaving
 

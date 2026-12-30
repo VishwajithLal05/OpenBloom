@@ -2,7 +2,7 @@ name: Release
 on:
   push:
     branches: [main]
-    paths: ["packaging/**", ".github/workflows/release.yml", "openbloom/cli.py"]
+    paths: ["packaging/**", ".github/workflows/release.yml", "berg/cli.py"]
   workflow_dispatch:
     inputs:
       release:
@@ -46,7 +46,7 @@ jobs:
         with:
           name: ${{ runner.os }}-${{ runner.arch }}
           path: |
-            dist/OpenBloom-*
+            dist/Berg-*
             dist/window-*.png
 
   release:
@@ -63,8 +63,8 @@ jobs:
           merge-multiple: true
       # A draft, so that someone can look at the pictures and try the files. Delete the pictures, then publish.
       - run: |
-          version=$(sed -n 's/^__version__ = "\(.*\)"/\1/p' openbloom/__init__.py)
-          gh release create "v$version" files/* --draft --target "$GITHUB_SHA" --title "OpenBloom $version" --notes-file packaging/release-notes.md
+          version=$(sed -n 's/^__version__ = "\(.*\)"/\1/p' berg/__init__.py)
+          gh release create "v$version" files/* --draft --target "$GITHUB_SHA" --title "Berg $version" --notes-file packaging/release-notes.md
         env:
           GH_TOKEN: ${{ github.token }}
 
@@ -88,7 +88,7 @@ jobs:
       - uses: actions/upload-artifact@v7
         with:
           name: macOS-ARM64
-          path: dist/OpenBloom-*
+          path: dist/Berg-*
       - uses: actions/upload-artifact@v7
         if: always()
         with:
@@ -96,8 +96,8 @@ jobs:
           path: dist/window-*.png
       - if: inputs.release
         run: |
-          tag=v$(sed -n 's/^__version__ = "\(.*\)"/\1/p' openbloom/__init__.py)
+          tag=v$(sed -n 's/^__version__ = "\(.*\)"/\1/p' berg/__init__.py)
           for _ in $(seq 60); do gh release view "$tag" >/dev/null 2>&1 && break; sleep 10; done
-          gh release upload "$tag" dist/OpenBloom-Mac-Apple-Silicon.zip --clobber
+          gh release upload "$tag" dist/Berg-Mac-Apple-Silicon.zip --clobber
         env:
           GH_TOKEN: ${{ github.token }}

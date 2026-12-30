@@ -13,7 +13,7 @@ ROOT = Path(__file__).parent.parent
 STARTER = {"win32": ["cmd", "/c", "start.bat"], "darwin": ["./start.command"]}.get(sys.platform, ["./start.sh"])
 
 app = subprocess.Popen([*STARTER, "--no-browser", "--port", "8931"], cwd=ROOT, stdin=subprocess.DEVNULL,
-                       env={**os.environ, "OPENBLOOM_HOME": tempfile.mkdtemp()})
+                       env={**os.environ, "BERG_HOME": tempfile.mkdtemp()})
 try:
     for _ in range(240):
         try:

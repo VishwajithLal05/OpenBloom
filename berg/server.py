@@ -13,6 +13,7 @@ from starlette.exceptions import HTTPException
 from . import __version__
 from .api import market, money, system
 from .api.state import State
+from .carry_over import carry_over
 from .ledger.money import LedgerError
 from .market.base import MarketError
 
@@ -34,23 +35,24 @@ HEADERS = {
 def _refusal(request: Request) -> str | None:
     host = request.headers.get("host", "")
     if (host if host.endswith("]") else host.rsplit(":", 1)[0]) not in LOCAL:
-        return "OpenBloom only answers to this computer."  # stops DNS rebinding
+        return "Berg only answers to this computer."  # stops DNS rebinding
     if not request.url.path.startswith("/api/"):
         return None
     if request.headers.get("sec-fetch-site", "same-origin") not in ("same-origin", "none"):
-        return "Another website tried to reach OpenBloom, and was refused."
+        return "Another website tried to reach Berg, and was refused."
     if request.method not in ("GET", "HEAD"):
         origin = request.headers.get("origin")
         if origin and origin != f"http://{host}":
-            return "Another website tried to reach OpenBloom, and was refused."
-        if request.headers.get("x-openbloom") != "1":  # other sites can't set this without permission
-            return "The request did not come from OpenBloom."
+            return "Another website tried to reach Berg, and was refused."
+        if request.headers.get("x-berg") != "1":  # other sites can't set this without permission
+            return "The request did not come from Berg."
     return None
 
 
 def create_app() -> FastAPI:
-    app = FastAPI(title="OpenBloom", version=__version__, docs_url=None, redoc_url=None, openapi_url=None)
-    app.state.bloom = State()
+    app = FastAPI(title="Berg", version=__version__, docs_url=None, redoc_url=None, openapi_url=None)
+    carry_over()
+    app.state.berg = State()
     app.state.quit = None  # set when a browser shows the app, because closing a tab stops nothing
 
     @app.middleware("http")

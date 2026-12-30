@@ -1,3 +1,3 @@
-from openbloom.cli import main
+from berg.cli import main
 
 raise SystemExit(main())

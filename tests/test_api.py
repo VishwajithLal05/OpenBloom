@@ -12,7 +12,7 @@ def test_other_sites_are_refused(client):
     assert client.get("/api/status", headers={"Host": "evil.example"}).status_code == 403
     assert client.get("/api/status", headers={"Sec-Fetch-Site": "cross-site"}).status_code == 403
     assert client.post("/api/demo", json={"on": True}, headers={"Origin": "https://evil.example"}).status_code == 403
-    assert client.post("/api/demo", json={"on": True}, headers={"X-OpenBloom": ""}).status_code == 403
+    assert client.post("/api/demo", json={"on": True}, headers={"X-Berg": ""}).status_code == 403
     r = client.get("/api/status")
     assert r.status_code == 200 and "default-src 'none'" in r.headers["content-security-policy"]
 
@@ -79,9 +79,9 @@ def test_backup_and_restore(book):
     client.delete(f"/api/accounts/{ids['Expenses › Travel']}")
     assert client.post("/api/backups/restore", json={"name": name}).status_code == 200
     assert "Expenses › Travel" in {a["path"] for a in client.get("/api/accounts").json()["accounts"]}
-    assert client.post("/api/backups/restore", json={"name": "../openbloom.db"}).status_code == 400
+    assert client.post("/api/backups/restore", json={"name": "../berg.db"}).status_code == 400
     r = client.post("/api/backups/upload", files={"file": ("x.db", b"not a database, just text" * 100)})
-    assert r.status_code == 422 and "not an OpenBloom backup" in r.json()["error"]
+    assert r.status_code == 422 and "not a Berg backup" in r.json()["error"]
 
 
 def test_demo_never_touches_the_real_book(book):

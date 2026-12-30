@@ -21,7 +21,7 @@ URL = "http://127.0.0.1:8941"
 
 def ask(path: str, body: object = None) -> bytes:
     data = None if body is None else json.dumps(body).encode()
-    request = urllib.request.Request(URL + path, data, {"X-OpenBloom": "1", "Content-Type": "application/json"})
+    request = urllib.request.Request(URL + path, data, {"X-Berg": "1", "Content-Type": "application/json"})
     with urllib.request.urlopen(request, timeout=60) as answer:
         return answer.read()
 
@@ -52,7 +52,7 @@ def preview(pdf: bytes) -> list[dict]:
     body = (f'--x\r\nContent-Disposition: form-data; name="account_id"\r\n\r\n{account}\r\n'
             f'--x\r\nContent-Disposition: form-data; name="file"; filename="s.pdf"\r\n\r\n')
     request = urllib.request.Request(URL + "/api/import/preview", body.encode() + pdf + b"\r\n--x--\r\n", {
-        "X-OpenBloom": "1", "Content-Type": "multipart/form-data; boundary=x"})
+        "X-Berg": "1", "Content-Type": "multipart/form-data; boundary=x"})
     with urllib.request.urlopen(request, timeout=60) as answer:
         said = json.loads(answer.read())
     assert said["rows"], said
@@ -61,20 +61,20 @@ def preview(pdf: bytes) -> list[dict]:
 
 def unpack(folder: Path) -> Path:
     if sys.platform == "win32":
-        return DIST / "OpenBloom-Windows.exe"
+        return DIST / "Berg-Windows.exe"
     if sys.platform == "darwin":
-        subprocess.run(["ditto", "-x", "-k", str(next(DIST.glob("OpenBloom-Mac-*.zip"))), str(folder)], check=True)
-        subprocess.run(["codesign", "--verify", "--deep", "--strict", str(folder / "OpenBloom.app")], check=True)
-        return folder / "OpenBloom.app" / "Contents" / "MacOS" / "OpenBloom"
-    subprocess.run(["tar", "-xzf", str(DIST / "OpenBloom-Linux.tar.gz"), "-C", str(folder)], check=True)
-    return folder / "OpenBloom"
+        subprocess.run(["ditto", "-x", "-k", str(next(DIST.glob("Berg-Mac-*.zip"))), str(folder)], check=True)
+        subprocess.run(["codesign", "--verify", "--deep", "--strict", str(folder / "Berg.app")], check=True)
+        return folder / "Berg.app" / "Contents" / "MacOS" / "Berg"
+    subprocess.run(["tar", "-xzf", str(DIST / "Berg-Linux.tar.gz"), "-C", str(folder)], check=True)
+    return folder / "Berg"
 
 
 def main() -> None:
     folder, home = Path(tempfile.mkdtemp()), Path(tempfile.mkdtemp())
     windowed = sys.platform != "linux"
     command = [str(unpack(folder)), "--port", "8941", "--demo", *([] if windowed else ["--no-browser"])]
-    app = subprocess.Popen(command, env={**os.environ, "OPENBLOOM_HOME": str(home)})
+    app = subprocess.Popen(command, env={**os.environ, "BERG_HOME": str(home)})
     try:
         begun = time.monotonic()
         while True:
@@ -83,14 +83,14 @@ def main() -> None:
                 break
             except OSError:
                 if app.poll() is not None or time.monotonic() - begun > 180:
-                    log = home / "openbloom.log"
+                    log = home / "berg.log"
                     said = log.read_text(encoding="utf-8") if log.exists() else ""
                     sys.exit(f"The app did not start (code {app.returncode}).\n{said}")
                 time.sleep(.5)
         print(f"Answered after {time.monotonic() - begun:.0f} seconds: {status}")
         assert status["ready"] and status["demo"]
         assert status["can_quit"] is not windowed, "the app is not showing in its own window"
-        assert b"OpenBloom" in ask("/") and ask("/js/app.js") and ask("/vendor/lightweight-charts.js")
+        assert b"Berg" in ask("/") and ask("/js/app.js") and ask("/vendor/lightweight-charts.js")
         read_pdfs()
         if windowed:
             time.sleep(20)

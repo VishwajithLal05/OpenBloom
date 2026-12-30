@@ -2,6 +2,16 @@
 import { html, useState, useEffect, useRef, useCallback } from "/vendor/preact-htm.js";
 
 export { html };
+
+// Choices the browser remembered when the app was called OpenBloom.
+try {
+  for (const key of Object.keys(localStorage)) if (key.startsWith("openbloom.")) {
+    const name = key.replace("openbloom.", "berg.");
+    if (localStorage.getItem(name) == null) localStorage.setItem(name, localStorage.getItem(key));
+    localStorage.removeItem(key);
+  }
+} catch { /* storage is optional */ }
+
 export { render, useState, useEffect, useRef, useMemo, useCallback, useLayoutEffect, useErrorBoundary } from "/vendor/preact-htm.js";
 
 export class ApiError extends Error {
@@ -14,11 +24,11 @@ export async function api(path, body, method) {
   try {
     response = await fetch(`/api${path}`, {
       method: method ?? (body ? "POST" : "GET"),
-      headers: { "X-OpenBloom": "1", ...(body && !form ? { "Content-Type": "application/json" } : {}) },
+      headers: { "X-Berg": "1", ...(body && !form ? { "Content-Type": "application/json" } : {}) },
       body: form ? body : body ? JSON.stringify(body) : undefined,
     });
   } catch {
-    throw new ApiError("OpenBloom has stopped. Start it again, then reload this page.", "stopped");
+    throw new ApiError("Berg has stopped. Start it again, then reload this page.", "stopped");
   }
   const data = await response.json().catch(() => ({}));
   if (!response.ok) throw new ApiError(data.error ?? "Something went wrong. Try again.", data.kind);
@@ -178,4 +188,4 @@ export function localCurrency() {
 }
 
 export const YahooNotice = () => html`<span>Prices come from Yahoo Finance through yfinance, an unofficial library. Yahoo’s terms restrict
-  automated access and yfinance describes the data as for personal use only. OpenBloom sends ticker symbols and currency pairs, never your balances or transactions.</span>`;
+  automated access and yfinance describes the data as for personal use only. Berg sends ticker symbols and currency pairs, never your balances or transactions.</span>`;

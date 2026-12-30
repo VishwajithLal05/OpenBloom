@@ -2,10 +2,10 @@ import math
 
 import pytest
 
-from openbloom.market import analytics as a
-from openbloom.market.base import MarketError
-from openbloom.market.demo import COMPANIES
-from openbloom.market.service import Market
+from berg.market import analytics as a
+from berg.market.base import MarketError
+from berg.market.demo import COMPANIES
+from berg.market.service import Market
 
 
 @pytest.fixture
@@ -111,7 +111,7 @@ def test_failed_lookup_is_not_remembered(market):
 
 @pytest.fixture
 def yahoo():
-    from openbloom.market.yahoo import Yahoo
+    from berg.market.yahoo import Yahoo
     return Yahoo()
 
 

@@ -18,4 +18,4 @@ Opening a news story takes you to that website in your browser.
 - A content security policy blocks the pages from contacting anything else. The browser tests fail if a page asks for something outside the computer.
 - Other websites open in your browser can't read or change your book.
 
-**What it does not protect against.** The book is not encrypted. Other programs running under your user account can read it. While OpenBloom is running, other people logged in to the same computer could reach it too, so close it on a shared machine.
+**What it does not protect against.** The book is not encrypted. Other programs running under your user account can read it. While Berg is running, other people logged in to the same computer could reach it too, so close it on a shared machine.

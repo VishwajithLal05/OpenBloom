@@ -3,13 +3,13 @@ from datetime import date
 import pytest
 from fastapi.testclient import TestClient
 
-from openbloom import db
-from openbloom.ledger.service import Ledger
+from berg import db
+from berg.ledger.service import Ledger
 
 
 @pytest.fixture(autouse=True)
 def home(tmp_path, monkeypatch):
-    monkeypatch.setenv("OPENBLOOM_HOME", str(tmp_path / "home"))
+    monkeypatch.setenv("BERG_HOME", str(tmp_path / "home"))
     return tmp_path / "home"
 
 
@@ -25,9 +25,9 @@ def ledger():
 
 @pytest.fixture
 def client(home):
-    from openbloom.server import create_app
+    from berg.server import create_app
 
-    with TestClient(create_app(), base_url="http://127.0.0.1:8642", headers={"X-OpenBloom": "1"}) as c:
+    with TestClient(create_app(), base_url="http://127.0.0.1:8642", headers={"X-Berg": "1"}) as c:
         yield c
 
 

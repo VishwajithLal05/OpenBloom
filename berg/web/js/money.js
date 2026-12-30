@@ -200,7 +200,7 @@ function Investments({ accounts, status }) {
   return html`<div class="page-head"><div><h1>Investments</h1><p class="soft">What you hold, what it cost and what it is worth at the latest known price.</p></div>
       <div class="row push"><button class="button" disabled=${update.busy} onClick=${() => update.run()}>${update.busy ? "Updating…" : "Update prices"}</button><button class="button main" onClick=${() => setForm({})}>Record a trade</button></div></div>
     ${update.error && html`<p class="problem">${update.error.message} ${update.error.kind === "off" && html`<a href="#/settings">Open settings</a>`}</p>`}
-    ${!h ? html`<${Waiting} ...${view} />` : !h.rows.length ? html`<section class="sheet empty"><h2>Nothing here yet</h2><p>Record something you bought and OpenBloom will follow its value alongside the rest of your money.</p><button class="button main" onClick=${() => setForm({})}>Record a trade</button></section>` : html`
+    ${!h ? html`<${Waiting} ...${view} />` : !h.rows.length ? html`<section class="sheet empty"><h2>Nothing here yet</h2><p>Record something you bought and Berg will follow its value alongside the rest of your money.</p><button class="button main" onClick=${() => setForm({})}>Record a trade</button></section>` : html`
       <section class="sheet"><div class="sheet-head"><div><p class="figure-big">${money(h.value, h.currency)}</p>
           <p class=${tone(h.gain)}>${money(h.gain, h.currency, { sign: true })} against a cost of ${money(h.cost, h.currency)}</p></div><a href="#/terminal">Study these in the Terminal</a></div>
         <div class="scroll"><table><thead><tr><th>Holding</th><th class="num">Shares</th><th class="num">Price</th><th class="num">Value</th><th class="num">Cost</th><th class="num">Gain</th><th class="num">Share of total</th><th></th></tr></thead>
@@ -270,11 +270,11 @@ function PdfNotes({ view, doubts, onUnsigned, onSwap }) {
   return html`<div class="stack" style="gap:10px">
     <p><b>Check these lines against your PDF before you add them.</b> ${view.verified === n ? "Every amount agrees with the balance printed on the statement."
       : view.verified ? `${view.verified} of ${n} amounts agree with the balance printed on the statement.`
-      : "OpenBloom found no running balance to test the amounts against, so mistakes are possible."} You can change any date, description or amount here. Money out has a minus.</p>
-    ${view.pictures.length > 0 && html`<p class="problem">${view.pictures.length === 1 ? "A page of this PDF is a picture" : `${view.pictures.length} pages of this PDF are pictures`}, so OpenBloom recognised the text in ${view.pictures.length === 1 ? "it" : "them"}. The balance can’t prove dates and descriptions, so compare those with your statement.</p>`}
+      : "Berg found no running balance to test the amounts against, so mistakes are possible."} You can change any date, description or amount here. Money out has a minus.</p>
+    ${view.pictures.length > 0 && html`<p class="problem">${view.pictures.length === 1 ? "A page of this PDF is a picture" : `${view.pictures.length} pages of this PDF are pictures`}, so Berg recognised the text in ${view.pictures.length === 1 ? "it" : "them"}. The balance can’t prove dates and descriptions, so compare those with your statement.</p>`}
     ${view.pictures_unread.length > 0 && html`<p class="problem">Page ${view.pictures_unread.join(", ")} ${view.pictures_unread.length === 1 ? "is a picture" : "are pictures"} and couldn’t be read here. Any entries there are missing below.</p>`}
     ${doubts > 0 && html`<p class="problem">${doubts} ${doubts === 1 ? "line needs" : "lines need"} a look, marked <b>Check</b> below. ${doubts === 1 ? "It is" : "They are"} left out until you tick ${doubts === 1 ? "it" : "them"}.</p>`}
-    ${view.guessed_year && html`<p class="problem">The statement doesn’t print a year, so OpenBloom used the most recent one that fits. Check the dates.</p>`}
+    ${view.guessed_year && html`<p class="problem">The statement doesn’t print a year, so Berg used the most recent one that fits. Check the dates.</p>`}
     <div class="row wrap">${view.no_direction && html`<label class="row">Amounts without a sign are <select style="width:auto" value=${view.unsigned} onChange=${(e) => onUnsigned(e.target.value)}><option value="">not known</option><option value="out">money out</option><option value="in">money in</option></select></label>`}
       <button class="button tiny" onClick=${onSwap}>Swap money in and money out</button></div>
     ${view.left_out.length > 0 && html`<details><summary>${view.left_out.length} ${view.left_out.length === 1 ? "line with an amount was" : "lines with amounts were"} not used</summary><ul class="small" style="padding-top:8px">${view.left_out.map((l) => html`<li>Page ${l.page}: ${l.text}</li>`)}</ul></details>`}</div>`;
@@ -316,7 +316,7 @@ function Import({ accounts, status }) {
     setFile(f); setPicked({});
     setView(await api("/import/preview", form));
   });
-  // Lines OpenBloom isn't sure about stay out until the person has looked at them.
+  // Lines Berg isn't sure about stay out until the person has looked at them.
   const skips = (r, i) => picked[i]?.skip ?? (r.duplicate || Boolean(r.check));
   const save = useAction(async () => {
     const rows = view.rows.map((r, i) => ({ ...r, ...picked[i], category_id: picked[i]?.category ?? r.category_id, skip: skips(r, i) })).filter((r) => !r.skip);
@@ -351,7 +351,7 @@ function Import({ accounts, status }) {
       ${read.busy && html`<p class="soft" role="status">Reading the file… A PDF made of pictures takes a few seconds for each page.</p>`}
       <${Problem} error=${read.error ?? save.error} />
       ${view?.locked && html`<form class="row wrap" style="align-items:flex-end" onSubmit=${(e) => { e.preventDefault(); read.run(file); }}>
-        <${Field} label="This PDF needs a password" hint="Your bank tells you what it is, often in the email the statement came with. OpenBloom doesn’t keep it."><input type="password" autocomplete="off" value=${secret} onInput=${(e) => setSecret(e.target.value)} /><//>
+        <${Field} label="This PDF needs a password" hint="Your bank tells you what it is, often in the email the statement came with. Berg doesn’t keep it."><input type="password" autocomplete="off" value=${secret} onInput=${(e) => setSecret(e.target.value)} /><//>
         <button class="button main" disabled=${!secret || read.busy}>Open</button>${view.wrong_password && html`<p class="problem" role="alert">That password didn’t open it.</p>`}</form>`}
       ${view?.unread && html`<${Unread} view=${view} />`}
       ${view && !view.locked && !view.unread && html`${view.format === "csv" && html`<details open=${!view.rows.length}><summary>Columns</summary><div class="row wrap" style="padding-top:10px;align-items:flex-end">${Object.entries(ROLES).map(([role, label]) => html`<${Field} label=${label}><select value=${view.columns[role] ?? ""}
@@ -370,6 +370,6 @@ function Import({ accounts, status }) {
           ${incomplete && html`<p class="problem">Every ticked line needs a date and an amount.</p>`}`}
         <div class="row wrap">${pdf && html`<button class="button" onClick=${addRow}>Add a missing line</button>`}<button class="button main" disabled=${!count || save.busy || incomplete} onClick=${() => save.run()}>Add ${count} ${count === 1 ? "entry" : "entries"}</button></div>`}`}
     </section>
-    <section class="sheet stack"><h2>From GnuCash</h2><p class="soft" style="max-width:70ch">Bring over a whole book: accounts, entries, splits and prices. It works with books saved as XML or SQLite, and only into an OpenBloom book that has no entries yet. Your GnuCash file is not changed.</p>
+    <section class="sheet stack"><h2>From GnuCash</h2><p class="soft" style="max-width:70ch">Bring over a whole book: accounts, entries, splits and prices. It works with books saved as XML or SQLite, and only into a Berg book that has no entries yet. Your GnuCash file is not changed.</p>
       <input type="file" aria-label="GnuCash book" disabled=${book.busy} onChange=${(e) => e.target.files[0] && book.run(e.target.files[0])} /><${Problem} error=${book.error} /></section>`;
 }

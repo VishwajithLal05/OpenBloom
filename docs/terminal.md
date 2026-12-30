@@ -33,7 +33,7 @@ Tickers follow Yahoo Finance: `VOD.L` for London, `RELIANCE.NS` for India's NSE,
 | `CRYP` | Crypto |
 | `RATE` | US Treasury yields |
 | `W` | Watchlist |
-| `ALRT` | Price alerts, checked each minute while OpenBloom is open |
+| `ALRT` | Price alerts, checked each minute while Berg is open |
 | `PORT` | Your own holdings and net worth |
 | `HELP` | This list |
 

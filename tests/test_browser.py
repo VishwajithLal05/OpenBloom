@@ -1,4 +1,4 @@
-"""Drives the real interface. Needs `playwright install chromium`, or OPENBLOOM_CHROME set to a browser."""
+"""Drives the real interface. Needs `playwright install chromium`, or BERG_CHROME set to a browser."""
 
 import os
 import re
@@ -16,7 +16,7 @@ pytestmark = pytest.mark.browser
 def browser():
     with sync_api.sync_playwright() as p:
         try:
-            b = p.chromium.launch(executable_path=os.environ.get("OPENBLOOM_CHROME"),
+            b = p.chromium.launch(executable_path=os.environ.get("BERG_CHROME"),
                                   args=["--no-sandbox"] if hasattr(os, "geteuid") and os.geteuid() == 0 else [])
         except sync_api.Error as error:
             pytest.skip(f"No browser to test with: {error.message.splitlines()[0]}")
@@ -26,10 +26,10 @@ def browser():
 
 @pytest.fixture
 def page(browser, home):
-    server = subprocess.Popen([sys.executable, "-u", "-m", "openbloom", "--no-browser", "--port", "8700"],
-                              stdout=subprocess.PIPE, text=True, env={**os.environ, "OPENBLOOM_HOME": str(home)})
+    server = subprocess.Popen([sys.executable, "-u", "-m", "berg", "--no-browser", "--port", "8700"],
+                              stdout=subprocess.PIPE, text=True, env={**os.environ, "BERG_HOME": str(home)})
     url = re.search(r"http://\S+", server.stdout.readline()).group()
-    from openbloom.cli import _wait
+    from berg.cli import _wait
     assert _wait(url)
     context = browser.new_context(viewport={"width": 1440, "height": 900}, locale="en-US")
     page = context.new_page()
@@ -124,7 +124,7 @@ def test_pdf_that_cannot_be_read(page, tmp_path):
 
 
 def test_pdf_made_of_pictures(page, tmp_path):
-    from openbloom.ledger import ocr
+    from berg.ledger import ocr
 
     from .test_pdf import INDIA, draw, photograph
     if not ocr.available():

@@ -15,10 +15,10 @@ BUILD_ONLY = {"pyinstaller", "pyinstaller-hooks-contrib", "altgraph", "macholib"
 
 def licences() -> str:
     """Every bundled package with its licence text, which most of those licences ask us to pass on."""
-    out = ["Software included in the OpenBloom download\n\nPython is included under the PSF licence:"
+    out = ["Software included in the Berg download\n\nPython is included under the PSF licence:"
            " https://docs.python.org/3/license.html\n"]
     for dist in sorted(metadata.distributions(), key=lambda d: d.name.lower()):
-        if dist.name.lower() in BUILD_ONLY | {"openbloom"}:
+        if dist.name.lower() in BUILD_ONLY | {"berg-finance"}:
             continue
         info = dist.metadata
         out.append(f"\n{'=' * 78}\n{dist.name} {dist.version}  {info.get('License-Expression') or ''}\n"
@@ -40,17 +40,17 @@ def main() -> None:
                         str(ROOT / "packaging" / "no_jbig.c")], check=True)
     shutil.rmtree(DIST, ignore_errors=True)
     subprocess.run([sys.executable, "-m", "PyInstaller", "--noconfirm", "--distpath", str(DIST), "--workpath",
-                    str(ROOT / "build"), str(ROOT / "packaging" / "openbloom.spec")], check=True, cwd=ROOT)
+                    str(ROOT / "build"), str(ROOT / "packaging" / "berg.spec")], check=True, cwd=ROOT)
     if sys.platform == "win32":
-        made = (DIST / "OpenBloom.exe").rename(DIST / "OpenBloom-Windows.exe")
+        made = (DIST / "Berg.exe").rename(DIST / "Berg-Windows.exe")
     elif sys.platform == "darwin":
         chip = "Apple-Silicon" if platform.machine() == "arm64" else "Intel"
-        made = DIST / f"OpenBloom-Mac-{chip}.zip"
+        made = DIST / f"Berg-Mac-{chip}.zip"
         # ditto keeps the links and signature inside the app, which zip tools can break
-        subprocess.run(["ditto", "-c", "-k", "--keepParent", str(DIST / "OpenBloom.app"), str(made)], check=True)
+        subprocess.run(["ditto", "-c", "-k", "--keepParent", str(DIST / "Berg.app"), str(made)], check=True)
     else:
-        made = DIST / "OpenBloom-Linux.tar.gz"  # an archive, because a bare download loses its permission to run
-        subprocess.run(["tar", "-czf", str(made), "-C", str(DIST), "OpenBloom"], check=True)
+        made = DIST / "Berg-Linux.tar.gz"  # an archive, because a bare download loses its permission to run
+        subprocess.run(["tar", "-czf", str(made), "-C", str(DIST), "Berg"], check=True)
     print(f"{made.name}: {made.stat().st_size / 1e6:.0f} MB")
 
 

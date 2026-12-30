@@ -6,7 +6,7 @@ const KINDS = {
   receive: { tab: "Received", what: "Who paid you?", other: ["income"], otherLabel: "Kind of income", from: "Paid into", done: "Income added" },
   move: { tab: "Moved", what: "Note", other: ["money", "debt"], otherLabel: "To", from: "From", done: "Transfer added" },
 };
-const remember = (key, value) => { try { value == null ? 0 : localStorage.setItem(`openbloom.${key}`, value); return localStorage.getItem(`openbloom.${key}`); } catch { return null; } };
+const remember = (key, value) => { try { value == null ? 0 : localStorage.setItem(`berg.${key}`, value); return localStorage.getItem(`berg.${key}`); } catch { return null; } };
 
 export function QuickEntry({ onClose, accounts, startKind = "spend", startAccount }) {
   const [kind, setKind] = useState(startKind);

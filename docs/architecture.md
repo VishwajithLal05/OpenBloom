@@ -1,30 +1,31 @@
 # Architecture
 
-OpenBloom is a small web server that runs on the user's computer and serves its own pages.
+Berg is a small web server that runs on the user's computer and serves its own pages.
 
 ```mermaid
 flowchart LR
-  Pages["Web pages<br>openbloom/web"] -->|local requests| API["Local service<br>server.py, api/"]
+  Pages["Web pages<br>berg/web"] -->|local requests| API["Local service<br>server.py, api/"]
   API --> Ledger["Ledger<br>ledger/"]
   API --> Market["Market data<br>market/"]
-  Ledger --> Book[("Book<br>openbloom.db")]
+  Ledger --> Book[("Book<br>berg.db")]
   Market -->|symbols only, if turned on| Yahoo["Yahoo Finance"]
 ```
 
 | Part | Holds |
 | --- | --- |
-| `openbloom/db.py` | Schema, migrations, backups |
-| `openbloom/ledger/money.py` | Exact conversion between typed amounts and stored whole numbers |
-| `openbloom/ledger/service.py` | Accounts and transactions. Interactive writes go through here |
-| `openbloom/ledger/reports.py` | Net worth, budgets, holdings, insights |
-| `openbloom/ledger/importers.py` | Bank files and GnuCash |
-| `openbloom/ledger/pdf.py` | PDF statements: letters to lines, columns from the heading, amounts tested against the balance |
-| `openbloom/ledger/ocr.py` | Text recognition for PDF pages that are pictures, with Tesseract and the model in `ocr-data` |
-| `openbloom/market/base.py` | What a data source must provide |
-| `openbloom/market/service.py` | Caching and side-by-side lookups |
-| `openbloom/market/analytics.py` | Indicators and the trend reading |
-| `openbloom/api/` | Routes |
-| `openbloom/web/` | Pages, styles, fonts, charts |
+| `berg/carry_over.py` | Brings over a book from when the app was called OpenBloom |
+| `berg/db.py` | Schema, migrations, backups |
+| `berg/ledger/money.py` | Exact conversion between typed amounts and stored whole numbers |
+| `berg/ledger/service.py` | Accounts and transactions. Interactive writes go through here |
+| `berg/ledger/reports.py` | Net worth, budgets, holdings, insights |
+| `berg/ledger/importers.py` | Bank files and GnuCash |
+| `berg/ledger/pdf.py` | PDF statements: letters to lines, columns from the heading, amounts tested against the balance |
+| `berg/ledger/ocr.py` | Text recognition for PDF pages that are pictures, with Tesseract and the model in `ocr-data` |
+| `berg/market/base.py` | What a data source must provide |
+| `berg/market/service.py` | Caching and side-by-side lookups |
+| `berg/market/analytics.py` | Indicators and the trend reading |
+| `berg/api/` | Routes |
+| `berg/web/` | Pages, styles, fonts, charts |
 
 ## Decisions
 
@@ -44,4 +45,4 @@ Add an entry to `MIGRATIONS` in `db.py`. Never edit one that has been released, 
 
 ## The door
 
-`server.py` refuses requests whose host is not this computer, requests started by other sites, and changes that lack OpenBloom's own header. A content security policy stops the pages from loading or sending anything elsewhere. See [Privacy](privacy.md).
+`server.py` refuses requests whose host is not this computer, requests started by other sites, and changes that lack Berg's own header. A content security policy stops the pages from loading or sending anything elsewhere. See [Privacy](privacy.md).

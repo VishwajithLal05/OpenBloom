@@ -3,13 +3,13 @@ requires = ["hatchling"]
 build-backend = "hatchling.build"
 
 [project]
-name = "openbloom"
+name = "berg-finance"
 dynamic = ["version"]
 description = "A local-first money ledger and market terminal. Your data stays on your computer."
 readme = "README.md"
 license = "MIT"
-license-files = ["LICENSE", "NOTICE", "openbloom/web/fonts/*.txt", "openbloom/web/vendor/LICENSES.txt",
-                 "openbloom/ledger/ocr-data/LICENSES.txt"]
+license-files = ["LICENSE", "NOTICE", "berg/web/fonts/*.txt", "berg/web/vendor/LICENSES.txt",
+                 "berg/ledger/ocr-data/LICENSES.txt"]
 requires-python = ">=3.11"
 keywords = ["finance", "budget", "accounting", "double-entry", "terminal", "stocks", "local-first"]
 classifiers = [
@@ -40,13 +40,16 @@ Issues = "https://github.com/VishwajithLal05/OpenBloom/issues"
 Changelog = "https://github.com/VishwajithLal05/OpenBloom/blob/main/CHANGELOG.md"
 
 [project.scripts]
-openbloom = "openbloom.cli:main"
+berg = "berg.cli:main"
 
 [tool.hatch.version]
-path = "openbloom/__init__.py"
+path = "berg/__init__.py"
+
+[tool.hatch.build.targets.wheel]
+packages = ["berg"]
 
 [tool.hatch.build.targets.sdist]
-include = ["openbloom", "tests", "docs", "start.*", "README.md", "LICENSE", "NOTICE", "CHANGELOG.md"]
+include = ["berg", "tests", "docs", "start.*", "README.md", "LICENSE", "NOTICE", "CHANGELOG.md"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
